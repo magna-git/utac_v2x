@@ -1,0 +1,6 @@
+/**:
+  ros__parameters:
+    station_id: "VIKIBOX"
+    encoding: "json"
+    csv_dir: "~/utac_v2x_logs"
+    iface: "wlp3s0"

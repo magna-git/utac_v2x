@@ -1,0 +1,5 @@
+/**:
+  ros__parameters:
+    transport: "broadcast"
+    dest: "10.42.0.255"      # broadcast du reseau ad hoc (a creer)
+    port: 5006

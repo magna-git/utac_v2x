@@ -1,0 +1,23 @@
+/**:
+  ros__parameters:
+    station_id: "AMI"
+    encoding: "json"
+    # capteurs
+    lidar_topic: "/lidar_points"
+    enable_cam: false
+    cam_topic: "/ixblue_ins_driver/standard/navsatfix"
+    cam_rate_hz: 10.0
+    # perception
+    rate_div: 2              # 20 Hz LiDAR / 2 = 10 Hz de CPM
+    x_min: 0.5
+    x_max: 30.0
+    y_half: 5.0
+    ground_method: "percentile"   # percentile | ransac
+    h_min: 0.30
+    h_max: 2.50
+    cell: 0.20
+    min_points: 8
+    corridor_half: 1.0
+    # DENM
+    danger_dist: 8.0
+    denm_repeat_s: 0.5

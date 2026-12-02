@@ -1,0 +1,5 @@
+/**:
+  ros__parameters:
+    transport: "broadcast"
+    dest: "172.20.67.255"    # broadcast du reseau Wi-Fi actuel
+    port: 5006
