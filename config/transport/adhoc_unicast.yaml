@@ -1,0 +1,5 @@
+/**:
+  ros__parameters:
+    transport: "unicast"
+    dest: "10.42.0.2"        # IP ad hoc du Vikibox
+    port: 5006
