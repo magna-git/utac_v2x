@@ -88,15 +88,21 @@ unités du Continental, valeur 3 de `Sens_Avancement`, dimensions de l'AMI.
 
 ## CAM ETSI (UPER) — v0.4.0
 
-Option `etsi:=true` : en plus du mini-CAM JSON, l'AMI envoie un **vrai CAM ETSI** (EN 302 637-2 V1.4.1),
-encodé en UPER par le dépôt ika `etsi_its_messages`.
+Launch **séparés**, à lancer dans un 2e terminal à côté des launch habituels (qui ne changent pas) :
+l'AMI envoie un **vrai CAM ETSI** (EN 302 637-2 V1.4.1), encodé en UPER par le dépôt ika `etsi_its_messages`.
 
 Pré-requis (les deux machines) : `sudo apt install ros-$ROS_DISTRO-etsi-its-messages`
 
-    # Vikibox
-    ros2 launch v2v_bench vikibox.launch.py method:=udp etsi:=true
-    # AMI
-    ros2 launch v2v_bench ami.launch.py method:=udp lidar_driver:=false etsi:=true
+    # Vikibox : terminal 1 (comme avant) + terminal 2 (ETSI)
+    ros2 launch v2v_bench vikibox.launch.py method:=udp
+    ros2 launch v2v_bench vikibox_etsi.launch.py
+    # AMI : terminal 1 (comme avant) + terminal 2 (ETSI)
+    ros2 launch v2v_bench ami.launch.py method:=udp lidar_driver:=false
+    ros2 launch v2v_bench ami_etsi.launch.py
+
+Problème connu (AMI, 10/12/2026) : `undefined symbol ... fastcdr ... serialize` au premier CAM.
+Les paquets ETSI attendent ros-jazzy-fastcdr 2.2.8, l'AMI a la 2.2.5 :
+`sudo apt install --only-upgrade ros-jazzy-fastcdr` (avec l'accord de l'équipe, système de l'AMI arrêté).
 
 Chaîne :
 
