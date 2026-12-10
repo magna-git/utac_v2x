@@ -355,8 +355,8 @@ async function tick(){
   else{P.className='pill p-ko';$('pilltxt').textContent='Lien perdu ('+fr(s.since_last_s)+' s)';}
   $('meth').textContent=(s.method||'—').toUpperCase()+' · '+(s.encoding||'—').toUpperCase();
   if(!s.last_msg){A.className='alert a-wait';$('alerttxt').textContent="En attente des messages de l'AMI";$('alertmeta').textContent='';}
-  else if(s.danger){A.className='alert a-ko';$('alerttxt').textContent='⚠ Obstacle devant l\'AMI'+(s.last_alert?' à '+fr(s.last_alert.dist)+' m':'');$('alertmeta').textContent=s.rate+' alertes/s';}
-  else{A.className='alert a-ok';$('alerttxt').textContent='Route dégagée devant l\'AMI';$('alertmeta').textContent='';}
+  else if(s.danger){A.className='alert a-ko';$('alerttxt').textContent='⚠ Obstacle devant l’AMI'+(s.last_alert?' à '+fr(s.last_alert.dist)+' m':'');$('alertmeta').textContent=s.rate+' alertes/s';}
+  else{A.className='alert a-ok';$('alerttxt').textContent='Route dégagée devant l’AMI';$('alertmeta').textContent='';}
   $('med').innerHTML=ms(s.rtt_med_ms);$('last').innerHTML=ms(s.rtt_ms);$('max').innerHTML=ms(s.rtt_max_ms);
   $('n').textContent=(s.alerts||0).toLocaleString('fr-FR');$('rate').textContent=s.rate||0;
   if(s.rtt_ms!=null){hist.push(s.rtt_ms/2);if(hist.length>60)hist.shift();
