@@ -66,6 +66,10 @@ class ObstacleAlert(Node):
         self.no_echo = 0       # alertes sans écho (perdues ou trop tardives)
         self.last_rtt = None   # dernière mesure (ms), envoyée au récepteur pour sa page web
         self.recent_rtt = collections.deque(maxlen=200)
+        # temps de réception des mini-CAM (mesuré à part : ne se mélange pas aux alertes)
+        self.cam_pending = {}  # mini-CAM envoyé -> t_envoi
+        self.cam_rtt = collections.deque(maxlen=200)
+        self.cam_last_rtt = None
         self.hb_seq = 0
 
         if self.transport == 'udp':
@@ -142,6 +146,11 @@ class ObstacleAlert(Node):
     def on_echo(self, reply):
         t1 = time.perf_counter()
         with self.lock:
+            t0 = self.cam_pending.pop(reply, None)
+            if t0 is not None:                       # écho d'un mini-CAM
+                self.cam_last_rtt = (t1 - t0) * 1000.0
+                self.cam_rtt.append(self.cam_last_rtt)
+                return
             entry = self.pending.pop(reply, None)
             if entry is None:
                 return
@@ -165,19 +174,35 @@ class ObstacleAlert(Node):
         return {'rtt_ms': round(last, 2), 'rtt_med_ms': round(r[len(r) // 2], 2),
                 'rtt_max_ms': round(r[-1], 2)}
 
+    def cam_rtt_stats(self):
+        with self.lock:
+            r = sorted(self.cam_rtt)
+            last = self.cam_last_rtt
+        if not r:
+            return {'cam_rtt_ms': None, 'cam_rtt_med_ms': None, 'cam_rtt_max_ms': None}
+        return {'cam_rtt_ms': round(last, 2), 'cam_rtt_med_ms': round(r[len(r) // 2], 2),
+                'cam_rtt_max_ms': round(r[-1], 2)}
+
     def send_heartbeat(self):
         self.hb_seq += 1
         msg = {'type': 'heartbeat', 'seq': self.hb_seq, 't': time.time(),
                'method': self.transport, 'encoding': self.encoding,
                'alerts_sent': self.sent, 'danger': self.active}
         msg.update(self.rtt_stats())
+        msg.update(self.cam_rtt_stats())
         self.transmit(json.dumps(msg))
 
     def send_cam(self):
         self.cam_seq += 1
         msg = {'type': 'cam', 'seq': self.cam_seq, 't': time.time(),
                'method': self.transport, **self.vehicle.cam()}
-        self.transmit(json.dumps(msg))
+        data = json.dumps(msg)
+        key = data.encode() if self.transport == 'udp' else data   # forme de l'écho reçu
+        with self.lock:
+            self.cam_pending[key] = time.perf_counter()
+            while len(self.cam_pending) > 500:                     # écho jamais revenu
+                self.cam_pending.pop(next(iter(self.cam_pending)))
+        self.transmit(data)
         self.get_logger().info(
             f"CAM #{self.cam_seq} : {msg['speed_kmh']} km/h, {msg['drive_direction']}, "
             f"position {'OK' if msg['lat'] is not None else 'non disponible'}",

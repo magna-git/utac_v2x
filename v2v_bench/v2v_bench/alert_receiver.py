@@ -110,7 +110,8 @@ class AlertReceiver(Node):
                     self.status['heartbeats'] += 1
                     self.status['danger'] = data.get('danger', False)
                     self.status['encoding'] = data.get('encoding')
-                    for k in ('rtt_ms', 'rtt_med_ms', 'rtt_max_ms'):
+                    for k in ('rtt_ms', 'rtt_med_ms', 'rtt_max_ms',
+                              'cam_rtt_ms', 'cam_rtt_med_ms', 'cam_rtt_max_ms'):
                         self.status[k] = data.get(k)
                 return
             if data.get('type') == 'cam':
@@ -280,7 +281,7 @@ footer{font-size:12.5px;color:var(--mute);margin-top:22px;line-height:1.6}
 <main>
  <div id="alert" class="alert a-wait"><span id="alerttxt">En attente des messages de l'AMI</span><span class="meta" id="alertmeta"></span></div>
 
- <h2>Temps de réception (AMI → Vikibox)</h2>
+ <h2>Temps de réception (AMI → Vikibox) · <span id="src" style="text-transform:none;letter-spacing:0;font-weight:500">—</span></h2>
  <div class="grid g4">
   <div class="card"><div class="lbl">D'habitude (médiane)</div><div class="big" id="med">—</div><div class="sub">la moitié des messages arrivent plus vite</div></div>
   <div class="card"><div class="lbl">Dernier message</div><div class="big" id="last">—</div>
@@ -357,9 +358,12 @@ async function tick(){
   if(!s.last_msg){A.className='alert a-wait';$('alerttxt').textContent="En attente des messages de l'AMI";$('alertmeta').textContent='';}
   else if(s.danger){A.className='alert a-ko';$('alerttxt').textContent='⚠ Obstacle devant l’AMI'+(s.last_alert?' à '+fr(s.last_alert.dist)+' m':'');$('alertmeta').textContent=s.rate+' alertes/s';}
   else{A.className='alert a-ok';$('alerttxt').textContent='Route dégagée devant l’AMI';$('alertmeta').textContent='';}
-  $('med').innerHTML=ms(s.rtt_med_ms);$('last').innerHTML=ms(s.rtt_ms);$('max').innerHTML=ms(s.rtt_max_ms);
+  const surAlertes=s.rtt_med_ms!=null, M=surAlertes?'':'cam_';   // alertes si disponibles, sinon mini-CAM
+  $('med').innerHTML=ms(s[M+'rtt_med_ms']);$('last').innerHTML=ms(s[M+'rtt_ms']);$('max').innerHTML=ms(s[M+'rtt_max_ms']);
+  $('src').textContent=surAlertes?'mesuré sur les alertes':(s.cam_rtt_med_ms!=null?'mesuré sur les mini-CAM (pas d’alerte en cours)':'pas encore de mesure');
   $('n').textContent=(s.alerts||0).toLocaleString('fr-FR');$('rate').textContent=s.rate||0;
-  if(s.rtt_ms!=null){hist.push(s.rtt_ms/2);if(hist.length>60)hist.shift();
+  const lastv=s[M+'rtt_ms'];
+  if(lastv!=null){hist.push(lastv/2);if(hist.length>60)hist.shift();
    const mx=Math.max(1,...hist);$('sparkline').setAttribute('points',hist.map((v,i)=>(i*120/59).toFixed(1)+','+(44-v/mx*40).toFixed(1)).join(' '));}
   const c=s.cam;
   const E=s.etsi&&s.etsi_age_s!=null&&s.etsi_age_s<2?s.etsi:null, R=E?E.raw:{};
@@ -395,7 +399,7 @@ async function tick(){
   // CAM ETSI : compteur et taille réelle
   $('en').textContent=(s.etsi_count||0).toLocaleString('fr-FR');
   $('eage').textContent=!s.etsi_available?'paquets ETSI non installés sur cette machine':
-    s.etsi_count?('station '+s.etsi.station_id+' · dernier il y a '+fr(s.etsi_age_s)+' s'):'option etsi:=true non lancée';
+    s.etsi_count?('station '+s.etsi.station_id+' · dernier il y a '+fr(s.etsi_age_s)+' s'):'vikibox_etsi.launch.py non lancé';
   $('esz').textContent=s.etsi_bytes!=null?s.etsi_bytes+' octets':'—';
   $('jsz').textContent=s.cam_json_bytes!=null?s.cam_json_bytes+' octets':'—';
   $('cn').textContent=(s.cam_count||0).toLocaleString('fr-FR');
