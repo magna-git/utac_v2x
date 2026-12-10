@@ -1,6 +1,10 @@
-__pycache__/
-*.pyc
+# colcon
 build/
 install/
 log/
-*.csv
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+# résultats de mesures (gardés en local)
+v2v_results/
