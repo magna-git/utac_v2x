@@ -122,3 +122,17 @@ Vérifications sur l'AMI :
 
     ros2 topic echo /etsi/cam/out --once                 # CAM rempli (message ROS)
     ros2 topic echo /etsi_its_conversion/udp/out --once  # octets UPER (4 octets BTP + CAM)
+
+## LiDAR : un fichier de configuration par modèle
+
+Le driver Hesai est lancé avec NOTRE fichier (paramètre `config_path`), les fichiers de l'équipe ne sont pas modifiés.
+
+| Fichier | LiDAR |
+|---|---|
+| `config/lidar/ot128.yaml` | Hesai OT128, **par défaut** depuis le 10/12/2026 (adresse et calibration à finaliser, voir l'en-tête du fichier) |
+| `config/lidar/pandar40.yaml` | Hesai Pandar40, copie exacte de l'ancienne configuration |
+
+    ros2 launch v2v_bench ami.launch.py                   # OT128
+    ros2 launch v2v_bench ami.launch.py lidar:=pandar40   # ancien LiDAR
+
+Nouveau LiDAR : copier un des fichiers en `config/lidar/<nom>.yaml`, l'adapter, puis `lidar:=<nom>`.

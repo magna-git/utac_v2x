@@ -5,6 +5,7 @@ Options (toutes ont une valeur par défaut) :
   method:=udp|websocket   encoding:=json|cdr   dest:=<IP du Vikibox>
   cam:=true|false         (mini-CAM : état du véhicule, 10 Hz)
   lidar_driver:=false     (si le système de l'AMI a déjà lancé le Hesai)
+  lidar:=ot128|pandar40   (fichier config/lidar/<lidar>.yaml ; ot128 par défaut)
 CAM ETSI : lancer à part  ros2 launch v2v_bench ami_etsi.launch.py
 """
 import os
@@ -36,11 +37,14 @@ def generate_launch_description():
         DeclareLaunchArgument('cam_rate', default_value='10.0'),
         DeclareLaunchArgument('lidar_driver', default_value='true',
                               description='false si le driver Hesai tourne déjà'),
+        DeclareLaunchArgument('lidar', default_value='ot128',
+                              description='modèle du LiDAR : ot128 ou pandar40'),
 
         LogInfo(msg=['\n==================================================\n'
                      '  AMI = ÉMETTEUR (LiDAR -> détection -> alerte)\n'
                      '  méthode  : ', lc('method'), '\n'
                      '  encodage : ', lc('encoding'), '\n'
+                     '  LiDAR    : ', lc('lidar'), ' (driver lancé : ', lc('lidar_driver'), ')\n'
                      '  mini-CAM : ', lc('cam'), ' (', lc('cam_rate'), ' Hz)\n'
 
                      '  UDP       -> envoie au Vikibox ', lc('dest'), ':9101\n'
@@ -52,7 +56,8 @@ def generate_launch_description():
             PythonLaunchDescriptionSource(os.path.join(launch_dir, 'perception_ami.launch.py')),
             launch_arguments={'ground_enable': lc('ground_enable'),
                               'lidar_height': lc('lidar_height'),
-                              'lidar_driver': lc('lidar_driver')}.items()),
+                              'lidar_driver': lc('lidar_driver'),
+                              'lidar': lc('lidar')}.items()),
 
         # 2. Détection + envoi des alertes (+ battement de cœur chaque seconde)
         Node(package='v2v_bench', executable='obstacle_alert', output='screen',

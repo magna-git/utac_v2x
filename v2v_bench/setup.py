@@ -14,6 +14,7 @@ setup(
         ('share/' + package_name, ['package.xml', 'README.md']),
         (os.path.join('share', package_name, 'launch'), glob('launch/*.launch.py')),
         (os.path.join('share', package_name, 'scripts'), glob('scripts/*.sh')),
+        (os.path.join('share', package_name, 'config', 'lidar'), glob('config/lidar/*.yaml')),
     ],
     install_requires=['setuptools'],
     zip_safe=True,

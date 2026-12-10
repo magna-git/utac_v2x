@@ -15,6 +15,7 @@
   <exec_depend>python3-numpy</exec_depend>
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
+  <exec_depend>hesai_ros_driver</exec_depend>
   <!-- ETSI (option etsi:=true) : sudo apt install ros-$ROS_DISTRO-etsi-its-messages -->
   <exec_depend>etsi_its_cam_msgs</exec_depend>
   <exec_depend>etsi_its_conversion</exec_depend>
