@@ -6,6 +6,9 @@ Options (toutes ont une valeur par défaut) :
   cam:=true|false         (mini-CAM : état du véhicule, 10 Hz)
   lidar_driver:=false     (si le système de l'AMI a déjà lancé le Hesai)
   lidar:=ot128|pandar40   (fichier config/lidar/<lidar>.yaml ; ot128 par défaut)
+  capteurs:=true          (lance aussi ami_capteurs : CAN + ATLANS, sans nœud de commande ;
+                           UNIQUEMENT si le système de l'équipe ne tourne pas :
+                           ros2 node list | grep -i -E "can|atlans"  -> doit être vide)
 CAM ETSI : lancer à part  ros2 launch v2v_bench ami_etsi.launch.py
 """
 import os
@@ -13,6 +16,7 @@ import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, LogInfo
+from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
@@ -37,6 +41,9 @@ def generate_launch_description():
         DeclareLaunchArgument('cam_rate', default_value='10.0'),
         DeclareLaunchArgument('lidar_driver', default_value='true',
                               description='false si le driver Hesai tourne déjà'),
+        DeclareLaunchArgument('capteurs', default_value='false',
+                              description='true : lancer aussi CAN + ATLANS (ami_capteurs), '
+                                          'seulement si le système de l\'équipe ne tourne pas'),
         DeclareLaunchArgument('lidar', default_value='ot128',
                               description='modèle du LiDAR : ot128 ou pandar40'),
 
@@ -45,11 +52,17 @@ def generate_launch_description():
                      '  méthode  : ', lc('method'), '\n'
                      '  encodage : ', lc('encoding'), '\n'
                      '  LiDAR    : ', lc('lidar'), ' (driver lancé : ', lc('lidar_driver'), ')\n'
+                     '  capteurs : ', lc('capteurs'), ' (CAN + ATLANS par ami_capteurs)\n'
                      '  mini-CAM : ', lc('cam'), ' (', lc('cam_rate'), ' Hz)\n'
 
                      '  UDP       -> envoie au Vikibox ', lc('dest'), ':9101\n'
                      '  WebSocket -> attend le Vikibox sur le port 9001\n'
                      '==================================================']),
+
+        # 0. Capteurs CAN + ATLANS (optionnel, si le système de l'équipe ne tourne pas)
+        IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(os.path.join(launch_dir, 'ami_capteurs.launch.py')),
+            condition=IfCondition(lc('capteurs'))),
 
         # 1. LiDAR Hesai + filtre -> /points_obstacles
         IncludeLaunchDescription(
