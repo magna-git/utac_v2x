@@ -18,7 +18,7 @@ lidar:
       source_type: 1                                  # The type of data source, 1: real-time lidar connection, 2: pcap, 3: packet rosbag, 4: serial    
       # Depending on the type of source_type, fill in the corresponding configuration block (lidar_udp_type, pcap_type, serial_type)
       lidar_udp_type:
-        device_ip_address: "192.168.1.201"   # OT128 : adresse d'usine, à changer avec l'équipe              # host_ip_address. If empty(""), the source ip of the udp point cloud is used
+        device_ip_address: "192.168.3.207"   # OT128 : adresse d'usine, à changer avec l'équipe              # host_ip_address. If empty(""), the source ip of the udp point cloud is used
         udp_port: 2368                                # UDP destination port
         ptc_port: 9347                                # PTC port of lidar
         multicast_ip_address: ''
@@ -26,7 +26,7 @@ lidar:
         use_ptc_connected: true                       # Set to false when ptc connection is not used
         host_ptc_port: 0                              # PTC source port, 0 means auto
         correction_file_path: "/home/user/ros2_ws/src/utac_v2x/v2v_bench/config/lidar/ot128_correction.csv"   # OT128 : copie de secours (à créer)
-        firetimes_path: ""   # OT128 : pas de fichier firetimes pour l'instant
+        firetimes_path: "/home/user/ros2_ws/src/utac_v2x/v2v_bench/config/lidar/ot128_firetimes.csv"   # OT128 : pas de fichier firetimes pour l'instant
 
         recv_point_cloud_timeout: -1                  # The timeout of receiving point cloud
         ptc_connect_timeout: -1                       # The timeout of ptc connection
