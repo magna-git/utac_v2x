@@ -198,7 +198,7 @@ const A={};
 function tween(id,to,d){const e=$(id);if(to==null){e.textContent="—";A[id]=null;return;}
   const from=A[id]??0,t0=performance.now();A[id]=to;
   (function f(t){const k=Math.min(1,(t-t0)/650),v=from+(to-from)*(1-Math.pow(1-k,3));e.textContent=fr(v,d);if(k<1&&A[id]===to)requestAnimationFrame(f);})(t0);}
-function kpi(n,cls,v,d,sub){$("k"+n).className="kpi "+cls;tween("k"+n+"v",v,d);$("k"+n+"s").innerHTML=`<span class="verdict ${cls}">${word[cls]}</span>`+sub;}
+function kpi(n,cls,v,d,sub){$("k"+n).className="kpi "+cls;tween("k"+n+"v",v,d);$("k"+n+"s").innerHTML=(cls==="na"?"":`<span class="verdict ${cls}">${word[cls]}</span>`)+sub;}
 
 function buildSeg(){
   const s=$("seg"),mk=(id,name)=>{const b=document.createElement("button");b.dataset.id=id;b.style.setProperty("--c",col(id));b.innerHTML="<i></i>"+name;b.onclick=()=>select(id);s.appendChild(b);};

@@ -1,8 +1,10 @@
 """AMI = ÉMETTEUR : LiDAR Hesai -> filtre -> alerte, envoyée au Vikibox.
   ros2 launch v2v_bench ami.launch.py method:=udp
+  ros2 launch v2v_bench ami.launch.py method:=udp com:=broadcast
   ros2 launch v2v_bench ami.launch.py method:=websocket
 Options (toutes ont une valeur par défaut) :
-  method:=udp|websocket   encoding:=json|cdr   dest:=<IP du Vikibox>
+  method:=udp|websocket   com:=unicast|broadcast (UDP seulement)
+  encoding:=json|cdr      dest:=<IP du Vikibox>
   cam:=true|false         (mini-CAM : état du véhicule, 10 Hz)
   lidar_driver:=false     (si le système de l'AMI a déjà lancé le Hesai)
   lidar:=ot128|pandar40   (fichier config/lidar/<lidar>.yaml ; ot128 par défaut)
@@ -30,6 +32,8 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('method', default_value='udp',
                               description='udp ou websocket'),
+        DeclareLaunchArgument('com', default_value='unicast',
+                              description='unicast (une adresse) ou broadcast (tout le sous-réseau, UDP seulement)'),
         DeclareLaunchArgument('encoding', default_value='json',
                               description='json ou cdr'),
         DeclareLaunchArgument('dest', default_value='172.20.67.27',
@@ -49,7 +53,7 @@ def generate_launch_description():
 
         LogInfo(msg=['\n==================================================\n'
                      '  AMI = ÉMETTEUR (LiDAR -> détection -> alerte)\n'
-                     '  méthode  : ', lc('method'), '\n'
+                     '  méthode  : ', lc('method'), ' ', lc('com'), '\n'
                      '  encodage : ', lc('encoding'), '\n'
                      '  LiDAR    : ', lc('lidar'), ' (driver lancé : ', lc('lidar_driver'), ')\n'
                      '  capteurs : ', lc('capteurs'), ' (CAN + ATLANS par ami_capteurs)\n'
@@ -77,6 +81,7 @@ def generate_launch_description():
              parameters=[{'transport': lc('method'),
                           'encoding': lc('encoding'),
                           'udp_dest': lc('dest'),
+                          'com': lc('com'),
                           'cam_enable': ParameterValue(lc('cam'), value_type=bool),
                           'cam_rate_hz': ParameterValue(lc('cam_rate'), value_type=float)}]),
     ])

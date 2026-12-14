@@ -3,6 +3,9 @@ Entrée : /points_obstacles
 Si >= min_points dans la zone de danger pendant confirm_scans scans consécutifs -> alerte.
 transport:=websocket : serveur WebSocket (port), les récepteurs se connectent à nous
 transport:=udp       : datagrammes UDP envoyés à udp_dest:udp_port (le récepteur écoute)
+com:=unicast (défaut) : UDP vers une seule adresse (udp_dest) ; le Wi-Fi accuse réception et renvoie
+com:=broadcast        : UDP vers tout le sous-réseau (adresse x.x.x.255 déduite de udp_dest,
+                        ou broadcast_addr) ; pas d'accusé de réception radio : comme le vrai V2X
 Le récepteur (alert_receiver, echo:=true) renvoie chaque alerte : on mesure le RTT.
 À l'arrêt (Ctrl+C) : résumé (médiane, p95, max, % en retard, pertes) + CSV.
 encoding:=json (texte lisible) ou encoding:=cdr (binaire ROS 2, geometry_msgs/PointStamped)
@@ -48,10 +51,23 @@ class ObstacleAlert(Node):
         self.port = self.declare_parameter('port', 9001).value                # WebSocket
         self.udp_dest = self.declare_parameter('udp_dest', '172.20.67.27').value
         self.udp_port = self.declare_parameter('udp_port', 9101).value        # UDP
+        self.com = self.declare_parameter('com', 'unicast').value              # unicast | broadcast
+        self.broadcast_addr = self.declare_parameter('broadcast_addr', '').value
+        if self.com not in ('unicast', 'broadcast'):
+            self.get_logger().warn(f"com:={self.com} inconnu, unicast utilisé")
+            self.com = 'unicast'
+        if self.com == 'broadcast' and self.transport != 'udp':
+            self.get_logger().warn('com:=broadcast n\'existe qu\'en UDP (WebSocket = TCP, une seule connexion) : unicast utilisé')
+            self.com = 'unicast'
+        if self.com == 'broadcast':
+            addr = self.broadcast_addr or '.'.join(self.udp_dest.split('.')[:3] + ['255'])
+        else:
+            addr = self.udp_dest
+        self.udp_target = (addr, self.udp_port)
         # Mesure
         self.late_ms = self.declare_parameter('late_ms', 20.0).value
         self.csv_path = self.declare_parameter(
-            'csv_path', f'~/v2v_results/alert_rtt_{self.transport}_{self.encoding}_{time.strftime("%H%M%S")}.csv').value
+            'csv_path', f'~/v2v_results/alert_rtt_{self.transport}_{self.com}_{self.encoding}_{time.strftime("%H%M%S")}.csv').value
         self.csv_path = os.path.expanduser(self.csv_path)
         os.makedirs(os.path.dirname(self.csv_path), exist_ok=True)
 
@@ -74,9 +90,11 @@ class ObstacleAlert(Node):
 
         if self.transport == 'udp':
             self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            if self.com == 'broadcast':
+                self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
             self.sock.bind(('0.0.0.0', 0))   # port local libre : les échos reviennent ici
             threading.Thread(target=self.udp_echo_loop, daemon=True).start()
-            where = f'UDP -> {self.udp_dest}:{self.udp_port}'
+            where = f'UDP {self.com} -> {self.udp_target[0]}:{self.udp_port}'
         else:
             self.loop = asyncio.new_event_loop()
             threading.Thread(target=self.loop.run_until_complete,
@@ -186,7 +204,7 @@ class ObstacleAlert(Node):
     def send_heartbeat(self):
         self.hb_seq += 1
         msg = {'type': 'heartbeat', 'seq': self.hb_seq, 't': time.time(),
-               'method': self.transport, 'encoding': self.encoding,
+               'method': self.transport, 'com': self.com, 'encoding': self.encoding,
                'alerts_sent': self.sent, 'danger': self.active}
         msg.update(self.rtt_stats())
         msg.update(self.cam_rtt_stats())
@@ -212,7 +230,7 @@ class ObstacleAlert(Node):
         """Envoi simple, sans mesure (heartbeat)."""
         if self.transport == 'udp':
             data = text_or_bytes.encode() if isinstance(text_or_bytes, str) else text_or_bytes
-            self.sock.sendto(data, (self.udp_dest, self.udp_port))
+            self.sock.sendto(data, self.udp_target)
         else:
             async def _send():
                 for ws in list(self.ws_clients):
@@ -268,7 +286,7 @@ class ObstacleAlert(Node):
 
         if self.transport == 'udp':
             self.remember(data, self.seq, size)
-            self.sock.sendto(data, (self.udp_dest, self.udp_port))
+            self.sock.sendto(data, self.udp_target)
         else:
             asyncio.run_coroutine_threadsafe(self.ws_broadcast(data, self.seq, size), self.loop)
 

@@ -82,7 +82,7 @@ class AlertReceiver(Node):
         self.count = 0
         self.lock = threading.Lock()
         self.status = {'alerts': 0, 'heartbeats': 0, 'last_msg': 0.0, 'last_alert': None,
-                       'encoding': None, 'rtt_ms': None, 'rtt_med_ms': None, 'rtt_max_ms': None,
+                       'encoding': None, 'com': None, 'rtt_ms': None, 'rtt_med_ms': None, 'rtt_max_ms': None,
                        'danger': False, 'started': time.time(),
                        'cam': None, 'cam_count': 0, 'cam_time': 0.0, 'cam_json_bytes': None,
                        'etsi': None, 'etsi_count': 0, 'etsi_time': 0.0, 'etsi_bytes': None}
@@ -147,6 +147,7 @@ class AlertReceiver(Node):
                     self.status['heartbeats'] += 1
                     self.status['danger'] = data.get('danger', False)
                     self.status['encoding'] = data.get('encoding')
+                    self.status['com'] = data.get('com')
                     for k in ('rtt_ms', 'rtt_med_ms', 'rtt_max_ms',
                               'cam_rtt_ms', 'cam_rtt_med_ms', 'cam_rtt_max_ms'):
                         self.status[k] = data.get(k)
