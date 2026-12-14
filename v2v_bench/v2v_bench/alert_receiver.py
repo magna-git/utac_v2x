@@ -5,7 +5,12 @@ Renvoie chaque message en écho (mesure du temps côté émetteur) et republie e
   JSON -> /v2v/alert        (std_msgs/String)
   CAM  -> /v2v/cam          (std_msgs/String, état du véhicule émetteur)
   CDR  -> /v2v/alert_point  (geometry_msgs/PointStamped)
-Page web : http://<IP de cette machine>:web_port  (lien, alertes reçues, temps de réception)
+Page web : http://<IP de cette machine>:web_port
+  /           tableau de bord comparatif (web/dashboard.html)
+  /classique  vue détaillée (état du véhicule, CAM ETSI)
+  /status     données en direct (JSON)
+  /ref        enregistre la position GPS actuelle de l'AMI comme point de référence (distance)
+Paramètres ref_lat / ref_lon : point de référence fixe (routeur ou Vikibox), sinon via /ref.
 """
 import asyncio
 import collections
@@ -13,6 +18,7 @@ import json
 import math
 import socket
 import threading
+import os
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -30,6 +36,32 @@ except ImportError:
     CAM = None
 
 LINK_TIMEOUT_S = 2.0   # sans message pendant 2 s -> LIEN PERDU
+CAM_RX_WINDOW = 300    # taux de réception calculé sur les 300 derniers numéros de mini-CAM
+
+
+def haversine_m(lat1, lon1, lat2, lon2):
+    """Distance au sol entre deux points GPS (mètres)."""
+    r = 6371000.0
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp, dl = p2 - p1, math.radians(lon2 - lon1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 2 * r * math.asin(math.sqrt(a))
+
+
+def load_dashboard():
+    """Page tableau de bord installée dans share/v2v_bench/web (sinon à côté des sources)."""
+    candidates = []
+    try:
+        from ament_index_python.packages import get_package_share_directory
+        candidates.append(os.path.join(get_package_share_directory('v2v_bench'), 'web', 'dashboard.html'))
+    except Exception:
+        pass
+    candidates.append(os.path.join(os.path.dirname(__file__), '..', 'web', 'dashboard.html'))
+    for c in candidates:
+        if os.path.isfile(c):
+            with open(c, encoding='utf-8') as f:
+                return f.read()
+    return None
 
 
 class AlertReceiver(Node):
@@ -41,6 +73,11 @@ class AlertReceiver(Node):
         self.udp_port = self.declare_parameter('udp_port', 9101).value  # UDP
         self.echo = self.declare_parameter('echo', True).value
         self.web_port = self.declare_parameter('web_port', 8080).value
+        ref_lat = float(self.declare_parameter('ref_lat', float('nan')).value)
+        ref_lon = float(self.declare_parameter('ref_lon', float('nan')).value)
+        self.ref = None if math.isnan(ref_lat) or math.isnan(ref_lon) else (ref_lat, ref_lon)
+        self.cam_seqs = collections.deque(maxlen=CAM_RX_WINDOW)
+        self.dashboard = load_dashboard()
 
         self.count = 0
         self.lock = threading.Lock()
@@ -116,6 +153,11 @@ class AlertReceiver(Node):
                 return
             if data.get('type') == 'cam':
                 with self.lock:
+                    seq = data.get('seq')
+                    if isinstance(seq, int):
+                        if self.cam_seqs and seq < self.cam_seqs[-1] - 50:
+                            self.cam_seqs.clear()          # l'émetteur a redémarré
+                        self.cam_seqs.append(seq)
                     self.status['last_msg'] = now
                     self.status['cam'] = data
                     self.status['cam_count'] += 1
@@ -200,7 +242,30 @@ class AlertReceiver(Node):
         s['cam_age_s'] = round(now - s['cam_time'], 1) if s['cam_time'] else None
         s['etsi_age_s'] = round(now - s['etsi_time'], 1) if s['etsi_time'] else None
         s['etsi_available'] = CAM is not None
+        # taux de réception : numéros de mini-CAM reçus / numéros envoyés (fenêtre glissante)
+        with self.lock:
+            seqs = list(self.cam_seqs)
+            ref = self.ref
+        if len(seqs) >= 10:
+            span = max(seqs) - min(seqs) + 1
+            got = len(set(seqs))
+            s['cam_rx_span'], s['cam_rx_got'] = span, got
+            s['cam_rx_pct'] = round(100.0 * got / span, 1)
+        # distance AMI <-> point de référence (GPS du mini-CAM)
+        c = s.get('cam') or {}
+        s['ref'] = list(ref) if ref else None
+        if ref and c.get('lat') is not None and c.get('lon') is not None:
+            s['ref_dist_m'] = round(haversine_m(ref[0], ref[1], c['lat'], c['lon']), 1)
         return s
+
+    def set_ref_from_cam(self):
+        with self.lock:
+            c = self.status.get('cam') or {}
+            if c.get('lat') is None or c.get('lon') is None:
+                return None
+            self.ref = (c['lat'], c['lon'])
+        self.get_logger().info(f'Point de référence enregistré : {self.ref[0]:.7f}, {self.ref[1]:.7f}')
+        return self.ref
 
     def run_web(self):
         node = self
@@ -210,8 +275,15 @@ class AlertReceiver(Node):
                 if self.path.startswith('/status'):
                     body = json.dumps(node.snapshot()).encode()
                     ctype = 'application/json'
-                else:
+                elif self.path.startswith('/ref'):
+                    ref = node.set_ref_from_cam()
+                    body = json.dumps({'ok': ref is not None, 'ref': ref}).encode()
+                    ctype = 'application/json'
+                elif self.path.startswith('/classique') or node.dashboard is None:
                     body = PAGE.encode()
+                    ctype = 'text/html; charset=utf-8'
+                else:
+                    body = node.dashboard.encode()
                     ctype = 'text/html; charset=utf-8'
                 self.send_response(200)
                 self.send_header('Content-Type', ctype)
