@@ -1,4 +1,5 @@
 """Récepteur d'alertes V2V (côté véhicule qui reçoit) + page web de suivi.
+transport:=tous      : les deux à la fois (défaut du vikibox.launch.py) : l'AMI choisit seule
 transport:=websocket : se connecte au serveur obstacle_alert (ws://host:port)
 transport:=udp       : écoute les datagrammes sur udp_port
 Renvoie chaque message en écho (mesure du temps côté émetteur) et republie en ROS :
@@ -97,9 +98,9 @@ class AlertReceiver(Node):
         else:
             self.get_logger().info('etsi_its_cam_msgs absent : affichage du CAM ETSI désactivé')
 
-        if self.transport == 'udp':
+        if self.transport in ('udp', 'tous'):
             threading.Thread(target=self.run_udp, daemon=True).start()
-        else:
+        if self.transport in ('websocket', 'tous'):
             loop = asyncio.new_event_loop()
             threading.Thread(target=loop.run_until_complete,
                              args=(self.run_ws(),), daemon=True).start()
@@ -117,8 +118,12 @@ class AlertReceiver(Node):
                             await ws.send(msg)  # renvoi immédiat, avant tout traitement
                         self.on_message(msg)
             except Exception as e:
-                self.get_logger().warn(f'Connexion à {uri} impossible ou perdue ({e}), '
-                                       'nouvel essai dans 1 s', throttle_duration_sec=5.0)
+                if self.transport == 'tous':   # normal tant que l'AMI est en UDP
+                    self.get_logger().info(f'WebSocket : AMI {uri} pas en mode websocket pour l\'instant, '
+                                           'nouvel essai chaque seconde', throttle_duration_sec=60.0)
+                else:
+                    self.get_logger().warn(f'Connexion à {uri} impossible ou perdue ({e}), '
+                                           'nouvel essai dans 1 s', throttle_duration_sec=5.0)
             await asyncio.sleep(1.0)
 
     # ---------- UDP ----------
@@ -148,6 +153,7 @@ class AlertReceiver(Node):
                     self.status['danger'] = data.get('danger', False)
                     self.status['encoding'] = data.get('encoding')
                     self.status['com'] = data.get('com')
+                    self.status['method_rx'] = data.get('method')
                     for k in ('rtt_ms', 'rtt_med_ms', 'rtt_max_ms',
                               'cam_rtt_ms', 'cam_rtt_med_ms', 'cam_rtt_max_ms'):
                         self.status[k] = data.get(k)
@@ -239,7 +245,7 @@ class AlertReceiver(Node):
         s['link_ok'] = s['last_msg'] > 0 and (now - s['last_msg']) < LINK_TIMEOUT_S
         s['since_last_s'] = round(now - s['last_msg'], 1) if s['last_msg'] else None
         s['rate'] = rate
-        s['method'] = self.transport
+        s['method'] = s.get('method_rx') or self.transport
         s['cam_age_s'] = round(now - s['cam_time'], 1) if s['cam_time'] else None
         s['etsi_age_s'] = round(now - s['etsi_time'], 1) if s['etsi_time'] else None
         s['etsi_available'] = CAM is not None

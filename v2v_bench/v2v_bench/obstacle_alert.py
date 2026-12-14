@@ -10,6 +10,9 @@ Le récepteur (alert_receiver, echo:=true) renvoie chaque alerte : on mesure le 
 À l'arrêt (Ctrl+C) : résumé (médiane, p95, max, % en retard, pertes) + CSV.
 encoding:=json (texte lisible) ou encoding:=cdr (binaire ROS 2, geometry_msgs/PointStamped)
 cam_enable:=true : envoie aussi un mini-CAM (état du véhicule, JSON) à cam_rate_hz (10 Hz)
+source:=lidar (défaut) : alertes déclenchées par un vrai obstacle devant le LiDAR
+source:=test           : alertes générées à test_rate_hz (20/s), sans LiDAR : mesure du transport seul
+CSV : une ligne par écho reçu (type alerte ou cam, RTT, position GPS) ; résumé dans <csv>.json
 """
 import asyncio
 import collections
@@ -66,9 +69,12 @@ class ObstacleAlert(Node):
         self.udp_target = (addr, self.udp_port)
         # Mesure
         self.late_ms = self.declare_parameter('late_ms', 20.0).value
-        self.csv_path = self.declare_parameter(
-            'csv_path', f'~/v2v_results/alert_rtt_{self.transport}_{self.com}_{self.encoding}_{time.strftime("%H%M%S")}.csv').value
+        self.csv_path = self.declare_parameter('csv_path', '').value or \
+            f'~/v2v_results/alert_rtt_{self.transport}_{self.com}_{self.encoding}_{time.strftime("%H%M%S")}.csv'
         self.csv_path = os.path.expanduser(self.csv_path)
+        self.source = self.declare_parameter('source', 'lidar').value     # lidar | test
+        self.test_rate_hz = self.declare_parameter('test_rate_hz', 20.0).value
+        self.t_start = time.time()
         os.makedirs(os.path.dirname(self.csv_path), exist_ok=True)
 
         self.hits = 0          # scans consécutifs avec obstacle
@@ -78,7 +84,8 @@ class ObstacleAlert(Node):
         self.ws_clients = set()
         self.lock = threading.Lock()
         self.pending = {}      # message envoyé -> (seq, t_envoi, heure, taille)
-        self.rows = []         # mesures : (seq, heure, taille, rtt_ms, en_retard)
+        self.rows = []         # mesures : (type, seq, heure, taille, rtt_ms, en_retard, lat, lon)
+        self.cam_sent = 0
         self.no_echo = 0       # alertes sans écho (perdues ou trop tardives)
         self.last_rtt = None   # dernière mesure (ms), envoyée au récepteur pour sa page web
         self.recent_rtt = collections.deque(maxlen=200)
@@ -101,8 +108,12 @@ class ObstacleAlert(Node):
                              args=(self.run_server(),), daemon=True).start()
             where = f'WebSocket ws://0.0.0.0:{self.port}'
 
-        self.sub = self.create_subscription(
-            PointCloud2, '/points_obstacles', self.callback, qos_profile_sensor_data)
+        if self.source == 'test':
+            self.test_timer = self.create_timer(1.0 / self.test_rate_hz, self.send_test_alert)
+            self.get_logger().info(f'source:=test : {self.test_rate_hz:g} alertes/s générées, sans LiDAR')
+        else:
+            self.sub = self.create_subscription(
+                PointCloud2, '/points_obstacles', self.callback, qos_profile_sensor_data)
         # Battement de cœur (heartbeat) : 1 message/s, même sans obstacle,
         # pour que le récepteur sache que le lien est vivant.
         self.hb_timer = self.create_timer(1.0, self.send_heartbeat)
@@ -164,24 +175,41 @@ class ObstacleAlert(Node):
     def on_echo(self, reply):
         t1 = time.perf_counter()
         with self.lock:
-            t0 = self.cam_pending.pop(reply, None)
-            if t0 is not None:                       # écho d'un mini-CAM
+            c = self.cam_pending.pop(reply, None)
+            if c is not None:                        # écho d'un mini-CAM
+                t0, cseq, cwall, csize = c
                 self.cam_last_rtt = (t1 - t0) * 1000.0
                 self.cam_rtt.append(self.cam_last_rtt)
+                lat, lon = self.position()
+                self.rows.append(('cam', cseq, cwall, csize, self.cam_last_rtt,
+                                  self.cam_last_rtt > self.late_ms, lat, lon))
                 return
             entry = self.pending.pop(reply, None)
             if entry is None:
                 return
             seq, t0, wall, size = entry
             rtt = (t1 - t0) * 1000.0
-            self.rows.append((seq, wall, size, rtt, rtt > self.late_ms))
+            lat, lon = self.position()
+            self.rows.append(('alerte', seq, wall, size, rtt, rtt > self.late_ms, lat, lon))
             self.last_rtt = rtt
             self.recent_rtt.append(rtt)
-            n = len(self.rows)
-            late = sum(r[4] for r in self.rows)
+            alerts = [r for r in self.rows if r[0] == 'alerte']
+            n = len(alerts)
+            late = sum(r[5] for r in alerts)
         self.get_logger().info(
             f'écho #{seq} RTT {rtt:.2f} ms | {n} mesures, {late} en retard '
             f'({100 * late / n:.1f} %)', throttle_duration_sec=2.0)
+
+    def position(self):
+        """Dernière position GPS de l'AMI (None si indisponible ou mini-CAM désactivé)."""
+        v = getattr(self, 'vehicle', None)
+        if v is None:
+            return None, None
+        try:
+            c = v.cam()
+            return c.get('lat'), c.get('lon')
+        except Exception:
+            return None, None
 
     def rtt_stats(self):
         with self.lock:
@@ -217,7 +245,9 @@ class ObstacleAlert(Node):
         data = json.dumps(msg)
         key = data.encode() if self.transport == 'udp' else data   # forme de l'écho reçu
         with self.lock:
-            self.cam_pending[key] = time.perf_counter()
+            if self.transport == 'udp' or self.ws_clients:
+                self.cam_sent += 1
+            self.cam_pending[key] = (time.perf_counter(), self.cam_seq, time.time(), len(key))
             while len(self.cam_pending) > 500:                     # écho jamais revenu
                 self.cam_pending.pop(next(iter(self.cam_pending)))
         self.transmit(data)
@@ -265,6 +295,11 @@ class ObstacleAlert(Node):
         i = int(np.argmin(d))
         self.send_alert(msg.header.frame_id, zone_pts[i], float(d[i]), n)
 
+    def send_test_alert(self):
+        """source:=test : fausse alerte à cadence fixe (obstacle fictif à 3 m), pour mesurer le transport seul."""
+        self.active = True
+        self.send_alert('test', np.array([3.0, 0.0, 0.0]), 3.0, 0)
+
     def send_alert(self, frame_id, p, dist, n):
         self.seq += 1
         if self.encoding == 'cdr':
@@ -292,26 +327,33 @@ class ObstacleAlert(Node):
 
     # ---------- Résultats ----------
     def save_results(self):
-        if not self.rows:
-            print('[obstacle_alert] Aucune mesure (aucun écho reçu).')
-            return
+        with self.lock:
+            rows = list(self.rows)
+            alert_lost = self.no_echo + len(self.pending)
+            cam_lost = max(self.cam_sent - sum(1 for r in rows if r[0] == 'cam'), 0)
         with open(self.csv_path, 'w', newline='') as f:
             w = csv.writer(f)
-            w.writerow(['seq', 'heure_envoi', 'taille_octets', 'rtt_ms', 'en_retard'])
-            for seq, wall, size, rtt, late in self.rows:
-                w.writerow([seq, f'{wall:.6f}', size, f'{rtt:.3f}', int(late)])
-        s = sorted(r[3] for r in self.rows)
-        n = len(s)
-        late = sum(r[4] for r in self.rows)
-        sizes = [r[2] for r in self.rows]
-        lost = self.no_echo + len(self.pending)
-        print(f'\n===== Résultats alertes {self.transport} (écho) =====')
-        print(f'encodage {self.encoding} | taille {min(sizes)}-{max(sizes)} octets')
-        print(f'envoyées {self.sent} | mesures {n} | sans écho {lost} '
-              f'({100 * lost / max(self.sent, 1):.1f} %)')
-        print(f'RTT médiane {statistics.median(s):.2f} ms | p95 {s[int(0.95 * (n - 1))]:.2f} ms '
-              f'| min {s[0]:.2f} | max {s[-1]:.2f} | moy {statistics.mean(s):.2f}')
-        print(f'en retard (> {self.late_ms} ms) : {late} ({100 * late / n:.1f} %)')
+            w.writerow(['type', 'seq', 'heure_envoi', 'taille_octets', 'rtt_ms', 'en_retard', 'lat', 'lon'])
+            for kind, seq, wall, size, rtt, late, lat, lon in rows:
+                w.writerow([kind, seq, f'{wall:.6f}', size, f'{rtt:.3f}', int(late),
+                            '' if lat is None else f'{lat:.7f}', '' if lon is None else f'{lon:.7f}'])
+        summary = {'transport': self.transport, 'com': self.com, 'encoding': self.encoding,
+                   'source': self.source, 'debut': self.t_start, 'fin': time.time(),
+                   'alertes_envoyees': self.sent, 'alertes_sans_echo': alert_lost,
+                   'cam_envoyes': self.cam_sent, 'cam_sans_echo': cam_lost,
+                   'late_ms': self.late_ms}
+        with open(os.path.splitext(self.csv_path)[0] + '.json', 'w') as f:
+            json.dump(summary, f, indent=1)
+        print(f'\n===== Résultats {self.transport} {self.com} {self.encoding} (écho) =====')
+        for kind, sent, lost in (('alerte', self.sent, alert_lost), ('cam', self.cam_sent, cam_lost)):
+            r = sorted(x[4] for x in rows if x[0] == kind)
+            if not r:
+                print(f'{kind:7s}: envoyés {sent}, aucun écho mesuré')
+                continue
+            n = len(r)
+            print(f'{kind:7s}: envoyés {sent} | mesures {n} | sans écho {lost} '
+                  f'({100 * lost / max(sent, 1):.1f} %) | RTT médiane {statistics.median(r):.2f} ms '
+                  f'| p95 {r[int(0.95 * (n - 1))]:.2f} | max {r[-1]:.2f}')
         print(f'CSV : {self.csv_path}\n')
 
 

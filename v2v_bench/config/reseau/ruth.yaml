@@ -1,0 +1,9 @@
+# Réseau embarqué : routeur Ruth DANS l'AMI, Vikibox connectée en Wi-Fi à Ruth.
+# Distance mesurée = AMI <-> Vikibox (le plus proche du V2V réel).
+# À REMPLIR une fois les deux machines connectées à Ruth :  ip -br a  sur chacune.
+nom: ruth
+ami_ip: A_REMPLIR
+vikibox_ip: A_REMPLIR
+wifi_ami: A_REMPLIR         # interface de l'AMI vers Ruth (ip -br a) ; si câble, le signal ne sera pas lu
+ref_lat: null               # emplacement de la Vikibox (Google Maps, clic droit) ou bouton de la page web
+ref_lon: null

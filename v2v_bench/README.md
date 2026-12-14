@@ -136,3 +136,20 @@ Le driver Hesai est lancé avec NOTRE fichier (paramètre `config_path`), les fi
     ros2 launch v2v_bench ami.launch.py lidar:=pandar40   # ancien LiDAR
 
 Nouveau LiDAR : copier un des fichiers en `config/lidar/<nom>.yaml`, l'adapter, puis `lidar:=<nom>`.
+
+## Campagne de mesures (v0.5)
+
+Vikibox, une seule fois (écoute UDP **et** WebSocket, l'AMI choisit) :
+
+    ros2 launch v2v_bench vikibox.launch.py reseau:=netgear
+
+AMI :
+
+    ros2 run v2v_bench campagne --reseau netgear --essai              # répétition en labo, 20 s par scénario
+    ros2 run v2v_bench campagne --reseau netgear --position parking   # mesure, 2 min par scénario
+    ros2 run v2v_bench campagne --reseau ruth --position loin --rapide
+    ros2 run v2v_bench analyse ~/v2v_resultats                        # résumé + graphiques de tout
+
+Réglages : `config/reseau/<reseau>.yaml` (IP, interface Wi-Fi, point de référence) et
+`config/campagne.yaml` (scénarios, durée, prioritaires ★). Rien n'est écrit en dur.
+LiDAR : `lidar_driver:=auto` par défaut, notre driver ne démarre que si le port du LiDAR est libre.

@@ -1,0 +1,25 @@
+# Campagne de mesures V2V : liste des scénarios lancés l'un après l'autre par
+#   ros2 run v2v_bench campagne --reseau netgear --position parking
+# Chaque scénario = un launch + ses arguments. Rien d'autre n'est écrit en dur.
+#   prioritaire: true  -> lancé aussi avec --rapide
+#   actif: false       -> ignoré (ex. ETSI tant qu'il n'est pas validé)
+
+duree_s: 120          # durée de chaque scénario (--essai : 20 s)
+stabilisation_s: 10   # premières secondes ignorées dans l'analyse
+pause_s: 3            # pause entre deux scénarios (le temps de libérer les ports)
+
+# Arguments communs à tous les scénarios ami.launch.py
+commun:
+  cam: 'true'         # mini-CAM 10 Hz : mesure continue même sans obstacle (JSON)
+  source: lidar       # lidar = vraies alertes (mettre un obstacle à 0,5-5 m devant l'AMI)
+                      # test  = alertes générées à 20/s, sans LiDAR (transport seul)
+
+scenarios:
+  - {nom: udp_unicast_json,   launch: ami.launch.py, args: {method: udp, com: unicast,   encoding: json}, prioritaire: true}
+  - {nom: udp_unicast_cdr,    launch: ami.launch.py, args: {method: udp, com: unicast,   encoding: cdr},  prioritaire: true}
+  - {nom: udp_broadcast_json, launch: ami.launch.py, args: {method: udp, com: broadcast, encoding: json}, prioritaire: true}
+  - {nom: udp_broadcast_cdr,  launch: ami.launch.py, args: {method: udp, com: broadcast, encoding: cdr}}
+  - {nom: websocket_json,     launch: ami.launch.py, args: {method: websocket, encoding: json}, prioritaire: true}
+  - {nom: websocket_cdr,      launch: ami.launch.py, args: {method: websocket, encoding: cdr}}
+  # CAM ETSI (UPER) : passer actif à true seulement après le test du matin
+  - {nom: cam_etsi_uper,      launch: ami_etsi.launch.py, args: {}, actif: false}

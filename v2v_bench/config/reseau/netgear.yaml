@@ -1,0 +1,10 @@
+# Réseau du labo : routeur Netgear fixe (NETGEAR79), Vikibox branchée en câble.
+# Distance mesurée = AMI <-> routeur du labo (scénario « infrastructure », comme une borne RSU).
+nom: netgear
+ami_ip: 172.20.67.52        # AMI en Wi-Fi (DHCP : vérifier avec  ip -br a)
+vikibox_ip: 172.20.67.27    # Vikibox en câble
+wifi_ami: wlp1s0            # interface Wi-Fi de l'AMI, pour lire le signal (iw dev <interface> link)
+# Point 0 pour la distance (emplacement du routeur). Laisser null si inconnu :
+# le bouton « point de référence » de la page web peut aussi le fixer, dehors.
+ref_lat: null
+ref_lon: null

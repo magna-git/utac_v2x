@@ -7,7 +7,7 @@ package_name = 'v2v_bench'
 
 setup(
     name=package_name,
-    version='0.4.0',
+    version='0.5.0',
     packages=find_packages(exclude=['test']),
     data_files=[
         ('share/ament_index/resource_index/packages', ['resource/' + package_name]),
@@ -15,6 +15,8 @@ setup(
         (os.path.join('share', package_name, 'launch'), glob('launch/*.launch.py')),
         (os.path.join('share', package_name, 'scripts'), glob('scripts/*.sh')),
         (os.path.join('share', package_name, 'config', 'lidar'), glob('config/lidar/*.yaml')),
+        (os.path.join('share', package_name, 'config', 'reseau'), glob('config/reseau/*.yaml')),
+        (os.path.join('share', package_name, 'config'), glob('config/*.yaml')),
         (os.path.join('share', package_name, 'web'), glob('web/*.html')),
     ],
     install_requires=['setuptools'],
@@ -32,6 +34,8 @@ setup(
             'alert_receiver = v2v_bench.alert_receiver:main',
             'cam_etsi = v2v_bench.cam_etsi:main',
             'v2x_link = v2v_bench.v2x_link:main',
+            'campagne = v2v_bench.campagne:main',
+            'analyse = v2v_bench.analyse:main',
         ],
     },
 )
