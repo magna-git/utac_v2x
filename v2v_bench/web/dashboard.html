@@ -1,345 +1,367 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8">
+<html lang="fr">
+<head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>V2V AMI → Vikibox : résultats</title>
+<title>V2V · AMI → Vikibox</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
-  --paper:#ffffff;--canvas:#eef1f4;--ink:#0e1a2b;--ink2:#3d4a5c;--mute:#6b7787;--rule:#d9dee5;--faint:#f4f6f8;
-  --ok:#0f7a3d;--mid:#b26a00;--ko:#c2271f;--na:#8b95a3;
-  --c-all:#0e1a2b;--c-udp_json:#1d4ed8;--c-udp_cdr:#0e7490;--c-ws_json:#6d28d9;--c-ws_cdr:#a21caf;
-  --c-bcast:#b45309;--c-adhoc:#c2271f;--c-etsi:#047857;--c-live:#e0560b;
-  --sel:var(--c-all);
+ --bg:#0d0e0b;--side:#121310;--card:#1f201c;--card2:#272823;--line:#34352f;
+ --ink:#f3f5ee;--mute:#9b9d94;--dim:#6c6e66;
+ --lime:#c8f560;--lime2:#9ed13a;--lime3:#5f8a1c;--limebg:rgba(200,245,96,.12);
+ --amber:#f4b740;--amberbg:rgba(244,183,64,.14);--red:#ff6b5b;--redbg:rgba(255,107,91,.14);
+ --r:22px;
 }
-*{box-sizing:border-box;margin:0;padding:0}
-html{font-size:clamp(14px,1.02vw,19px)}
-body{background:var(--canvas);color:var(--ink);font-family:"Ubuntu","Segoe UI",system-ui,sans-serif;line-height:1.4;-webkit-font-smoothing:antialiased}
-.sheet{max-width:1760px;margin:1.2rem auto;background:var(--paper);border-radius:6px;box-shadow:0 1px 0 var(--rule);padding:1.6rem 2.2rem 1.4rem}
-.top{display:flex;align-items:center;gap:1rem 1.6rem;flex-wrap:wrap}
-.brand{font-weight:500;font-size:1.05rem;color:var(--ink2)}
-.brand b{color:var(--ink);font-weight:700}
-.link{margin-left:auto;display:flex;align-items:center;gap:.5rem;font-size:.85rem;color:var(--mute)}
-.link i{width:.6rem;height:.6rem;border-radius:50%;background:var(--na)}
-.link.ok{color:var(--ok)}.link.ok i{background:var(--ok);box-shadow:0 0 0 4px #0f7a3d22}
-.link.ko{color:var(--ko)}.link.ko i{background:var(--ko)}
-.link a{color:var(--mute)}
-.seg{display:flex;flex-wrap:wrap;gap:.25rem;margin-top:1.1rem;padding:.25rem;background:var(--faint);border-radius:10px;width:fit-content;max-width:100%}
-.seg button{font:inherit;font-size:.88rem;font-weight:500;color:var(--ink2);background:none;border:0;border-radius:8px;padding:.5rem .85rem;cursor:pointer;display:flex;align-items:center;gap:.45rem;transition:background .15s,color .15s}
-.seg button:hover{background:#fff;color:var(--ink)}
-.seg button:focus-visible{outline:3px solid #1d4ed855;outline-offset:1px}
-.seg button i{width:.55rem;height:.55rem;border-radius:2px;background:var(--c)}
-.seg button.on{background:var(--c);color:#fff}.seg button.on i{background:#fff}
-.seg .sep{width:1px;background:var(--rule);margin:.3rem .2rem}
-.headline{margin:1.5rem 0 .3rem;font-size:clamp(1.6rem,2.6vw,2.6rem);font-weight:500;letter-spacing:-.015em;line-height:1.15;max-width:46ch;color:var(--ink)}
-.headline:before{content:"";display:block;width:3.2rem;height:.32rem;border-radius:2px;background:var(--sel);margin-bottom:.8rem;transition:background .3s}
-.deck{color:var(--ink2);font-size:1rem;max-width:80ch}
-.kpis{display:grid;grid-template-columns:repeat(3,1fr);margin:1.6rem 0 1.2rem;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
-.kpi{padding:1.1rem 1.4rem 1.2rem}
-.kpi+.kpi{border-left:1px solid var(--rule)}
-.kpi h3{font-size:.95rem;font-weight:500;color:var(--ink2)}
-.kpi .v{font-size:clamp(2.6rem,5vw,4.6rem);font-weight:700;letter-spacing:-.03em;line-height:1.05;font-variant-numeric:tabular-nums;margin:.25rem 0 .35rem;transition:color .35s}
-.kpi .v small{font-size:.36em;font-weight:500;color:var(--mute);margin-left:.3rem;letter-spacing:0}
-.kpi .s{font-size:.85rem;color:var(--mute)}
-.kpi.ok .v{color:var(--ok)}.kpi.mid .v{color:var(--mid)}.kpi.ko .v{color:var(--ko)}.kpi.na .v{color:#b8c0ca}
-.verdict{display:inline-block;font-size:.76rem;font-weight:700;border-radius:4px;padding:.1rem .45rem;margin-right:.35rem;white-space:nowrap;vertical-align:1px}
-.verdict.ok{background:#0f7a3d18;color:var(--ok)}.verdict.mid{background:#b26a001c;color:var(--mid)}.verdict.ko{background:#c2271f18;color:var(--ko)}.verdict.na{background:var(--faint);color:var(--na)}
-.alert{display:none;margin:-.4rem 0 1rem;padding:.7rem 1rem;border-radius:6px;font-weight:700}
-.alert.show{display:block}.alert.ok{background:#0f7a3d14;color:var(--ok)}.alert.ko{background:#c2271f14;color:var(--ko)}
-.mid{display:grid;grid-template-columns:1.3fr 1fr;gap:2.2rem}
-.panel h2{font-size:1.15rem;font-weight:500;display:flex;align-items:baseline;gap:1rem;flex-wrap:wrap}
-.panel .note{color:var(--mute);font-size:.85rem;margin-top:.15rem}
-.tabs{margin-left:auto;display:flex;gap:.2rem;font-size:.82rem}
-.tabs button{font:inherit;border:0;background:none;color:var(--mute);padding:.25rem .55rem;cursor:pointer;border-bottom:2px solid transparent}
-.tabs button.on{color:var(--ink);border-bottom-color:var(--sel)}
-.tabs button:focus-visible{outline:3px solid #1d4ed855}
-svg.chart{width:100%;height:auto;display:block;margin-top:.6rem;font-family:inherit}
-.key{display:flex;flex-wrap:wrap;gap:.3rem 1.1rem;font-size:.8rem;color:var(--mute);margin-top:.3rem}
-.key span{display:flex;align-items:center;gap:.35rem}.key b{width:.9rem;height:.55rem;border-radius:2px;background:var(--ink)}
-.nb{margin-top:.8rem;font-size:.9rem;color:var(--ink2);padding-left:.9rem;border-left:3px solid var(--sel);transition:border-color .3s;max-width:72ch}
-.nb strong{color:var(--ink)}
-.tblock{margin-top:1.8rem}
-.tblock h2{font-size:1.15rem;font-weight:500;margin-bottom:.5rem}
-.tw{overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:.9rem}
-th{text-align:left;font-weight:500;color:var(--mute);font-size:.8rem;padding:.5rem .6rem;border-bottom:1.5px solid var(--ink);white-space:nowrap}
-td{padding:.6rem .6rem;border-bottom:1px solid var(--rule);vertical-align:top;font-variant-numeric:tabular-nums}
-tbody tr{cursor:pointer;transition:background .2s,opacity .2s}
-tbody tr:hover{background:var(--faint)}
-tbody tr:focus-visible{outline:3px solid #1d4ed855}
-tbody tr.on{background:color-mix(in srgb,var(--c) 9%,white)}
-tbody tr.on td:first-child{box-shadow:inset 4px 0 0 var(--c)}
-tbody tr.dim{opacity:.42}
-td.p{font-weight:700;white-space:nowrap}td.p i{display:inline-block;width:.6rem;height:.6rem;border-radius:2px;background:var(--c);margin-right:.5rem}
-td small{display:block;color:var(--mute);font-size:.78rem}
-td.vd{color:var(--ink2);font-size:.84rem;min-width:18rem}
-.liveinfo{display:none;grid-template-columns:repeat(4,auto) 1fr;gap:.6rem 2rem;align-items:end;margin-top:1.2rem;padding-top:1rem;border-top:1px dashed var(--rule);font-size:.85rem;color:var(--mute)}
-.liveinfo.show{display:grid}
-.liveinfo b{display:block;font-size:1.25rem;color:var(--ink);font-weight:700}
-.refbtn{justify-self:end;font:inherit;font-size:.88rem;font-weight:500;color:#fff;background:var(--c-live);border:0;border-radius:8px;padding:.55rem .9rem;cursor:pointer}
-.refbtn:focus-visible{outline:3px solid #e0560b55;outline-offset:2px}
-footer{margin-top:1.4rem;font-size:.74rem;color:var(--mute);line-height:1.55;max-width:140ch}
-.tip{position:fixed;pointer-events:none;background:var(--ink);color:#fff;font-size:.8rem;padding:.35rem .6rem;border-radius:5px;opacity:0;transition:opacity .1s;z-index:9}
-.sheet>*,.mid>*{min-width:0}
-@media (max-width:1150px){.mid{grid-template-columns:1fr}}
-@media (max-width:780px){.sheet{padding:1rem;margin:0;border-radius:0}.kpis{grid-template-columns:1fr}.kpi+.kpi{border-left:0;border-top:1px solid var(--rule)}.liveinfo{grid-template-columns:1fr 1fr}.refbtn{grid-column:1/-1;justify-self:start}}
-@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-</style></head><body>
-<div class="sheet">
-  <div class="top">
-    <div class="brand"><b>V2V</b> AMI → Vikibox, banc de test PING UTAC</div>
-    <div class="link" id="link"><i></i><span id="linktxt">Résultats mesurés du 7 au 11 décembre</span> <a href="/classique">vue détaillée</a></div>
-  </div>
-  <nav class="seg" id="seg" aria-label="Choisir un protocole"></nav>
-
-  <h1 class="headline" id="headline"></h1>
-  <p class="deck" id="deck"></p>
-
-  <section class="kpis" aria-live="polite">
-    <div class="kpi na" id="k1"><h3 id="k1h">Latence médiane</h3><div class="v"><span id="k1v">—</span><small>ms</small></div><div class="s" id="k1s"></div></div>
-    <div class="kpi na" id="k2"><h3 id="k2h">Distance maximale</h3><div class="v"><span id="k2v">—</span><small>m</small></div><div class="s" id="k2s"></div></div>
-    <div class="kpi na" id="k3"><h3>Messages reçus</h3><div class="v"><span id="k3v">—</span><small>%</small></div><div class="s" id="k3s"></div></div>
-  </section>
-  <div class="alert" id="alert"></div>
-
-  <section class="mid">
-    <div class="panel">
-      <h2><span id="cht">Latence par protocole</span>
-        <span class="tabs" id="tabs"><button data-t="proto" class="on">Par protocole</button><button data-t="dist">Selon la distance</button><button data-t="live">En direct</button></span></h2>
-      <div class="note" id="chn"></div>
-      <svg class="chart" id="chart" viewBox="0 0 660 340" role="img" aria-label="Graphique de latence"></svg>
-      <div class="key" id="key"></div>
-      <p class="nb" id="nb1"></p>
-    </div>
-    <div class="panel">
-      <h2>Portée radio</h2>
-      <div class="note">Distance entre l'AMI et le point de réception</div>
-      <svg class="chart" id="range" viewBox="0 0 540 300" role="img" aria-label="Schéma de portée"></svg>
-      <p class="nb" id="nb2"></p>
-    </div>
-  </section>
-
-  <section class="tblock">
-    <h2>Comparaison des protocoles</h2>
-    <div class="tw"><table>
-      <thead><tr><th>Protocole</th><th>Transport et encodage</th><th>Taille</th><th>Latence médiane</th><th>95 sur 100</th><th>Pire cas</th><th>Reçus</th><th>Portée</th><th>Verdict</th></tr></thead>
-      <tbody id="tb"></tbody></table></div>
-    <div class="liveinfo" id="liveinfo">
-      <div>Lien<b id="l1">—</b></div><div>Alertes reçues<b id="l2">—</b></div><div>Mini-CAM reçus<b id="l3">—</b></div><div>Point de référence<b id="l4">non défini</b></div>
-      <button class="refbtn" id="refbtn">Enregistrer la position de l'AMI comme référence</button>
-    </div>
-  </section>
-
-  <footer>Banc <b>v2v_bench</b>, du 7 au 11 décembre 2026, en labo, véhicules à l'arrêt. Via le routeur Netgear, l'AMI est en Wi-Fi et la Vikibox en câble. Chaque test dure 60 s (environ 1 170 alertes, 20 par seconde).
-  Latence : aller-retour mesuré divisé par 2, horloges non synchronisées. Couleurs : vert sous 20 ms (3GPP TS 22.185, pré-collision), orange sous 100 ms (3GPP TR 22.885) ; reçus : vert à partir de 99 %, orange à partir de 90 %.
-  Gris « à mesurer » : aucune mesure pour l'instant. Les distances viendront des essais extérieurs du 15 décembre.</footer>
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Poppins,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-weight:300}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+.app{display:grid;grid-template-columns:250px 1fr;min-height:100vh;max-width:1500px;margin:0 auto}
+/* ---------- barre latérale ---------- */
+aside{background:var(--side);border-right:1px solid var(--line);padding:28px 20px;display:flex;flex-direction:column;gap:18px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:44px;height:44px;border-radius:50%;background:var(--lime);color:#14160f;display:grid;place-items:center;font-weight:600;font-size:13px}
+.brand small{display:block;color:var(--mute);font-size:12px}
+.brand b{font-weight:500;font-size:15px}
+.link{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:999px;padding:10px 14px;font-size:13px}
+.link i{width:9px;height:9px;border-radius:50%;background:var(--dim);flex:none}
+.link.ok i{background:var(--lime);box-shadow:0 0 0 4px var(--limebg)}
+.link.ko i{background:var(--red)}
+.group{font-size:12px;font-weight:500;letter-spacing:.3px;color:var(--ink);margin:10px 4px 0}
+nav{display:flex;flex-direction:column;gap:2px}
+nav button{display:flex;align-items:center;gap:10px;background:none;border:0;border-radius:999px;padding:9px 14px;text-align:left;color:var(--mute);font-size:14px;font-weight:300}
+nav button:hover{color:var(--ink);background:var(--card)}
+nav button .chev{font-size:11px;opacity:.6;width:10px}
+nav button.on{background:var(--lime);color:#14160f;font-weight:500}
+nav button.on .chev{opacity:1}
+hr{border:0;border-top:1px solid var(--line);margin:6px 4px;width:calc(100% - 8px)}
+.side-foot{margin-top:auto;font-size:11.5px;color:var(--dim);line-height:1.5}
+/* ---------- contenu ---------- */
+main{padding:34px 40px 40px;display:flex;flex-direction:column;gap:22px;min-width:0}
+.head{display:flex;align-items:flex-start;gap:20px;flex-wrap:wrap}
+.head h1{font-size:34px;font-weight:600;margin:0;letter-spacing:-.5px;line-height:1.15}
+.head p{margin:6px 0 0;color:var(--mute);font-size:14px;max-width:70ch}
+.chip{margin-left:auto;background:var(--lime);color:#14160f;border-radius:999px;padding:9px 18px;font-size:13px;font-weight:500;white-space:nowrap}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.card{background:var(--card);border-radius:var(--r);padding:22px 24px;min-width:0}
+.kpi .lbl{font-size:13.5px;color:var(--ink);font-weight:300}
+.kpi .val{font-size:34px;font-weight:600;margin:10px 0 6px;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.kpi .val small{font-size:15px;font-weight:400;color:var(--mute);margin-left:4px}
+.kpi .sub{font-size:12px;color:var(--mute)}
+.na .val{font-size:22px;font-weight:500}
+.ok .val{color:var(--lime)}.mid .val{color:var(--amber)}.ko .val{color:var(--red)}.na .val{color:var(--dim)}
+.row{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:18px}
+.card h2{font-size:20px;font-weight:600;margin:0 0 4px;letter-spacing:-.2px}
+.card .hint{font-size:12.5px;color:var(--mute);margin:0 0 16px}
+/* explication */
+.explain p{font-size:14.5px;line-height:1.65;margin:0 0 12px;color:#dfe2d8}
+.explain .analogie{background:var(--card2);border-radius:14px;padding:12px 16px;font-size:13.5px;color:var(--ink)}
+.explain .analogie b{color:var(--lime);font-weight:500}
+.pros{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.pros div{background:var(--card2);border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.5}
+.pros div b{display:block;font-weight:500;margin-bottom:4px}
+.pros .plus b{color:var(--lime)}.pros .moins b{color:var(--amber)}
+.path{margin:6px 0 16px}
+/* donut */
+.donut-wrap{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.legend{display:flex;flex-direction:column;gap:10px;font-size:13px}
+.legend span{display:flex;align-items:center;gap:8px}
+.legend i{width:9px;height:9px;border-radius:50%}
+.big-l{font-size:26px;font-weight:600;color:var(--lime);margin-top:2px}
+/* table */
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{text-align:left;font-weight:400;color:var(--mute);font-size:12px;padding:0 10px 10px;border-bottom:1px solid var(--line)}
+td{padding:12px 10px;border-bottom:1px solid var(--line)}
+tr.on td{background:var(--limebg)}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:rgba(255,255,255,.03)}
+.pill{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:500}
+.pill.ok{background:var(--limebg);color:var(--lime)}.pill.mid{background:var(--amberbg);color:var(--amber)}
+.pill.ko{background:var(--redbg);color:var(--red)}.pill.na{background:var(--card2);color:var(--dim)}
+.banner{border-radius:16px;padding:14px 20px;font-weight:500;font-size:15px;display:none}
+.banner.ko{display:block;background:var(--redbg);color:var(--red)}
+.banner.ok{display:block;background:var(--limebg);color:var(--lime)}
+.refbtn{background:var(--lime);color:#14160f;border:0;border-radius:999px;padding:10px 16px;font-weight:500;font-size:13px;margin-top:14px}
+.foot{font-size:11.5px;color:var(--dim);line-height:1.6}
+svg text{font-family:inherit}
+#tip{position:fixed;pointer-events:none;background:#000;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:12px;opacity:0;transition:opacity .12s;z-index:9}
+@media(max-width:1100px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.row{grid-template-columns:1fr}}
+@media(max-width:820px){.app{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line)}
+ nav{flex-direction:row;flex-wrap:wrap}main{padding:22px 16px}.head h1{font-size:26px}.pros{grid-template-columns:1fr}.side-foot{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+ <div class="brand"><div class="logo">V2V</div><div><small>Banc PING UTAC</small><b>AMI → Vikibox</b></div></div>
+ <div class="link" id="link"><i></i><span id="linktxt">En attente de l'AMI…</span></div>
+ <div class="group">Tableau de bord</div>
+ <nav id="nav"></nav>
+ <div class="side-foot">Mesures du 7 au 11 décembre 2026, en labo, véhicules à l'arrêt. Seuils : 20 ms (3GPP TS 22.185, pré-collision), 100 ms (3GPP TR 22.885).</div>
+</aside>
+<main>
+ <div class="head">
+  <div><h1 id="title">—</h1><p id="deck"></p></div>
+  <div class="chip" id="chip">Labo · 7-11 déc.</div>
+ </div>
+ <div class="banner" id="banner"></div>
+ <section class="kpis">
+  <div class="card kpi" id="k1"><div class="lbl" id="k1l">Latence médiane</div><div class="val" id="k1v">—</div><div class="sub" id="k1s"></div></div>
+  <div class="card kpi" id="k2"><div class="lbl" id="k2l">Pic de latence</div><div class="val" id="k2v">—</div><div class="sub" id="k2s"></div></div>
+  <div class="card kpi" id="k3"><div class="lbl" id="k3l">Pertes</div><div class="val" id="k3v">—</div><div class="sub" id="k3s"></div></div>
+  <div class="card kpi" id="k4"><div class="lbl" id="k4l">—</div><div class="val" id="k4v">—</div><div class="sub" id="k4s"></div></div>
+ </section>
+ <section class="row">
+  <div class="card" id="mainCard"></div>
+  <div class="card" id="sideCard"></div>
+ </section>
+ <section class="card" id="bottomCard"></section>
+ <div class="foot">Latence = temps aller de l'AMI à la Vikibox, estimé par l'aller-retour mesuré ÷ 2 (horloges non synchronisées). Pic = message le plus lent. Pertes = messages envoyés jamais revenus. « À mesurer » = aucune mesure pour l'instant : rien n'est inventé.</div>
+</main>
 </div>
-<div class="tip" id="tip"></div>
+<div id="tip"></div>
 <script>
-"use strict";
-// Données MESURÉES (Rapport_V2V_7-11dec2026). null = pas encore mesuré : rien n'est inventé.
+// ---------- Données MESURÉES (rapport du 7-11 déc.). null = pas encore mesuré ----------
 const P=[
- {id:"udp_json",name:"UDP JSON",tr:"UDP unicast",enc:"JSON, texte",size:109,med:.8,p95:3.8,max:40,rx:100,sent:1174,lost:0,
-  title:"En UDP JSON, l'alerte arrive en 0,8 ms et aucune n'est perdue",
-  deck:"1 174 alertes envoyées en 60 s via le routeur, toutes reçues. 95 sur 100 arrivent en moins de 3,8 ms.",
-  verdict:"Référence simple et rapide ; les rares pics viennent du Wi-Fi.",
-  nb:"Via le routeur, le Wi-Fi renvoie lui-même une trame perdue (accusé de réception radio). UDP ne perd donc rien ici, mais connaît quelques retards ponctuels."},
- {id:"udp_cdr",name:"UDP CDR",tr:"UDP unicast",enc:"CDR, binaire ROS 2",size:52,med:.8,p95:2.8,max:13,rx:100,sent:1175,lost:0,
-  title:"UDP CDR donne le meilleur pire cas : 13 ms, 100 % à l'heure",
-  deck:"1 175 alertes, aucune perdue. Le message pèse 52 octets, deux fois moins que le JSON.",
-  verdict:"Meilleur résultat mesuré via routeur.",
-  nb:"À cette taille, l'encodage ne change pas la latence : un message de moins de 1 400 octets tient dans une seule trame radio."},
- {id:"ws_json",name:"WebSocket JSON",tr:"TCP, WebSocket",enc:"JSON, texte",size:109,med:1.0,p95:3.2,max:27,rx:100,sent:1167,lost:0,
-  title:"WebSocket JSON : 1,0 ms d'habitude, aucune perte",
-  deck:"1 167 alertes, toutes reçues. TCP vérifie et renvoie ce qui manque.",
-  verdict:"Fiable, mais une perte retarde les messages suivants.",
-  nb:"TCP garde l'ordre : si un message manque, les suivants attendent qu'il soit renvoyé. C'est le blocage en tête de file."},
- {id:"ws_cdr",name:"WebSocket CDR",tr:"TCP, WebSocket",enc:"CDR, binaire ROS 2",size:52,med:.9,p95:4.2,max:78,rx:100,sent:1158,lost:0,
-  title:"WebSocket CDR a le pire cas le plus long via routeur : 78 ms",
-  deck:"1 158 alertes, toutes reçues, mais 98,7 % seulement en moins de 20 ms.",
-  verdict:"Pic dû au renvoi TCP ; encore sous 100 ms.",
-  nb:"La portée ne dépend pas du protocole : UDP et WebSocket passent par la même radio, ici le routeur."},
- {id:"bcast",name:"UDP broadcast",tr:"UDP broadcast",enc:"JSON, texte",size:109,med:null,p95:null,max:null,rx:null,
-  title:"UDP broadcast : le mode du vrai V2X, à mesurer aujourd'hui",
-  deck:"En broadcast, la radio n'envoie pas d'accusé de réception et ne renvoie rien : on verra enfin les vraies pertes.",
-  verdict:"Test du 14 décembre, au plus près du V2X réel.",
-  nb:"CAM et DENM sont diffusés en broadcast. La fiabilité vient de la répétition (jusqu'à 10 CAM par seconde), pas du renvoi."},
- {id:"adhoc",name:"Wi-Fi ad hoc",tr:"UDP, sans routeur",enc:"JSON, texte",size:109,med:1100,p95:2700,max:3000,rx:35.9,sent:1712,lost:1098,
-  title:"Sans routeur, le Wi-Fi grand public perd 64 % des alertes",
-  deck:"1 098 alertes perdues sur 1 712, et une latence d'environ 1,1 s : trop lent et trop peu fiable pour le V2V.",
-  verdict:"Non viable : il faut une radio V2X dédiée.",
-  nb:"La bande 2,4/5 GHz est partagée avec tous les Wi-Fi alentour. Le 802.11p utilise une bande réservée aux transports (5,9 GHz) et n'a pas de réseau à rejoindre."},
- {id:"etsi",name:"CAM ETSI",tr:"UDP et BTP",enc:"ASN.1 UPER, norme ETSI",size:41,med:null,p95:null,max:null,rx:null,
-  title:"Le CAM ETSI tient en 41 octets, 7 fois moins que notre JSON",
-  deck:"Format normalisé, lisible par tout véhicule V2X. Testé sur la Vikibox ; mesure entre véhicules aujourd'hui.",
-  verdict:"Interopérable et compact ; latence à mesurer.",
-  nb:"Même portée radio que les autres, mais moins d'octets par message : plus de véhicules peuvent partager le même canal."},
- {id:"live",name:"En direct",tr:"selon le lancement",enc:"selon le lancement",size:null,med:null,p95:null,max:null,rx:null,live:true,
-  title:"Mesure en direct entre l'AMI et la Vikibox",deck:"",verdict:"Valeurs reçues à l'instant.",
-  nb:"Latence des alertes, ou des mini-CAM s'il n'y a pas d'alerte. Les reçus sont calculés à partir des numéros de séquence des mini-CAM."}
+ {id:"udp_json",name:"UDP JSON",tr:"UDP unicast",enc:"JSON (texte)",size:109,med:.8,p95:3.8,max:40,sent:1174,lost:0,
+  what:"UDP envoie chaque alerte d'un coup, sans ouvrir de connexion et sans vérifier qu'elle est arrivée. Le message est écrit en JSON : du texte lisible par un humain.",
+  analogie:"C'est une <b>carte postale</b> : on la poste et on n'attend pas de réponse.",
+  plus:"Le plus simple et le plus rapide ; un message perdu ne bloque pas les suivants.",
+  moins:"Aucune garantie d'arrivée côté logiciel ; le texte est plus lourd que le binaire.",
+  path:{routeur:true,ackRadio:true,renvoi:"Wi-Fi seulement"},
+  mesure:"1 174 alertes envoyées en 60 s, toutes reçues. Via le routeur, le Wi-Fi renvoie lui-même une trame perdue : d'où zéro perte, mais quelques pics."},
+ {id:"udp_cdr",name:"UDP CDR",tr:"UDP unicast",enc:"CDR (binaire ROS 2)",size:52,med:.8,p95:2.8,max:13,sent:1175,lost:0,
+  what:"Même transport que UDP JSON, mais le message est encodé en CDR, le format binaire interne de ROS 2 : des octets compacts, illisibles à l'œil.",
+  analogie:"La même <b>carte postale</b>, écrite en <b>sténo</b> : deux fois plus courte.",
+  plus:"52 octets au lieu de 109 ; le meilleur pic mesuré (13 ms).",
+  moins:"Seul un programme ROS 2 sait le relire : ce n'est pas un format V2X normalisé.",
+  path:{routeur:true,ackRadio:true,renvoi:"Wi-Fi seulement"},
+  mesure:"1 175 alertes, aucune perdue. À cette taille, l'encodage change peu la latence : un message de moins de 1 400 octets tient dans une seule trame radio."},
+ {id:"ws_json",name:"WebSocket JSON",tr:"TCP (WebSocket)",enc:"JSON (texte)",size:109,med:1.0,p95:3.2,max:27,sent:1167,lost:0,
+  what:"WebSocket garde une connexion TCP ouverte en permanence entre l'AMI et la Vikibox. TCP numérote chaque message, vérifie qu'il est arrivé et renvoie ce qui manque, dans l'ordre.",
+  analogie:"C'est une <b>lettre recommandée</b> : on sait qu'elle arrive, mais si une se perd, les suivantes attendent.",
+  plus:"Rien ne se perd, l'ordre est garanti.",
+  moins:"Un message perdu retarde tous les suivants (blocage en tête de file) ; une seule connexion, pas de diffusion.",
+  path:{routeur:true,ackRadio:true,renvoi:"Wi-Fi + TCP"},
+  mesure:"1 167 alertes, toutes reçues, en 1,0 ms d'habitude."},
+ {id:"ws_cdr",name:"WebSocket CDR",tr:"TCP (WebSocket)",enc:"CDR (binaire ROS 2)",size:52,med:.9,p95:4.2,max:78,sent:1158,lost:0,
+  what:"La connexion TCP permanente de WebSocket, avec des messages binaires CDR de 52 octets.",
+  analogie:"La <b>lettre recommandée</b>, écrite en <b>sténo</b>.",
+  plus:"Fiable et compact.",
+  moins:"Le pic le plus long via routeur (78 ms) : un renvoi TCP a retardé la file.",
+  path:{routeur:true,ackRadio:true,renvoi:"Wi-Fi + TCP"},
+  mesure:"1 158 alertes, toutes reçues ; 98,7 % en moins de 20 ms. Le pic vient du mécanisme de renvoi de TCP."},
+ {id:"bcast",name:"UDP broadcast",tr:"UDP broadcast",enc:"JSON ou CDR",size:109,med:null,p95:null,max:null,sent:null,lost:null,
+  what:"L'AMI envoie l'alerte à l'adresse de diffusion (x.x.x.255) : tous les appareils du réseau la reçoivent. La radio n'envoie alors aucun accusé de réception et ne renvoie rien.",
+  analogie:"C'est une <b>annonce au haut-parleur</b> : tout le monde entend, personne ne répond.",
+  plus:"Le mode du vrai V2X : un message pour tous les véhicules autour, sans connexion.",
+  moins:"Aucun renvoi : on voit enfin les vraies pertes radio.",
+  path:{routeur:true,ackRadio:false,renvoi:"aucun"},
+  mesure:"À mesurer. Les CAM et DENM réels sont diffusés ainsi ; leur fiabilité vient de la répétition (jusqu'à 10 CAM par seconde), pas du renvoi."},
+ {id:"adhoc",name:"Wi-Fi ad hoc",tr:"UDP, sans routeur",enc:"JSON (texte)",size:109,med:1100,p95:2700,max:3000,sent:1712,lost:1098,
+  what:"Les deux machines se parlent directement en Wi-Fi, sans routeur (mode ad hoc). C'est le Wi-Fi grand public, sur une bande partagée avec tous les réseaux alentour.",
+  analogie:"Deux personnes qui se parlent <b>au milieu d'une foule bruyante</b>.",
+  plus:"Aucun équipement entre les deux véhicules.",
+  moins:"64 % des alertes perdues et plus d'une seconde de retard : inutilisable pour la sécurité.",
+  path:{routeur:false,ackRadio:false,renvoi:"aucun"},
+  mesure:"1 098 alertes perdues sur 1 712. Il faut une radio V2X dédiée (802.11p, bande 5,9 GHz réservée aux transports)."},
+ {id:"etsi",name:"CAM ETSI",tr:"UDP + BTP",enc:"ASN.1 UPER (norme ETSI)",size:41,med:null,p95:null,max:null,sent:null,lost:null,
+  what:"Le CAM est le message normalisé européen (ETSI EN 302 637-2) que chaque véhicule diffuse pour dire où il est et comment il roule. Il est encodé en ASN.1 UPER : chaque champ prend juste le nombre de bits nécessaire.",
+  analogie:"Un <b>formulaire officiel</b> que tous les véhicules savent lire, rempli au plus court.",
+  plus:"41 octets, compris par tout véhicule V2X européen.",
+  moins:"Il faut la pile ETSI (compilée le 14 déc.) ; latence entre véhicules à mesurer.",
+  path:{routeur:true,ackRadio:false,renvoi:"aucun"},
+  mesure:"Taille mesurée : 41 octets, 7 fois moins que notre JSON. Testé sur la Vikibox ; entre véhicules, à mesurer."}
 ];
-const ROUTER=["udp_json","udp_cdr","ws_json","ws_cdr"];
-const ALL={title:"Via le routeur, l'alerte arrive en moins d'une milliseconde, sans perte, quel que soit le protocole",
-  deck:"Les 4 combinaisons UDP ou WebSocket, JSON ou CDR, se valent : aucune perte sur 4 674 alertes. Sans routeur, le Wi-Fi grand public ne suffit pas.",
-  nb:"Ce qui change vraiment le résultat, c'est la radio (routeur, ad hoc, 802.11p), pas le transport ni l'encodage."};
+const LIVE={id:"live",name:"En direct"};
 const $=id=>document.getElementById(id);
-const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-const col=id=>css("--c-"+id);
 const fr=(v,d=1)=>v==null||isNaN(v)?"—":Number(v).toLocaleString("fr-FR",{minimumFractionDigits:d,maximumFractionDigits:d});
 const fms=v=>v==null?"—":fr(v,v>=100?0:1);
 const cLat=v=>v==null?"na":v<20?"ok":v<100?"mid":"ko";
-const cRx=v=>v==null?"na":v>=99?"ok":v>=90?"mid":"ko";
+const cLoss=v=>v==null?"na":v<=1?"ok":v<=10?"mid":"ko";
 const word={ok:"optimal",mid:"moyen",ko:"critique",na:"à mesurer"};
-let sel="all",tab="proto",live={},hist=[];
+const loss=p=>p.sent?100*p.lost/p.sent:null;
 const NS="http://www.w3.org/2000/svg";
 function el(t,a,p,x){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;if(p)p.appendChild(e);return e;}
-const tip=$("tip");
-function hov(e,h){e.addEventListener("mousemove",v=>{tip.innerHTML=h;tip.style.opacity=1;tip.style.left=v.clientX+14+"px";tip.style.top=v.clientY-32+"px";});e.addEventListener("mouseleave",()=>tip.style.opacity=0);}
+function hov(e,h){const tip=$("tip");e.addEventListener("mousemove",v=>{tip.innerHTML=h;tip.style.opacity=1;tip.style.left=v.clientX+14+"px";tip.style.top=v.clientY-30+"px";});e.addEventListener("mouseleave",()=>tip.style.opacity=0);}
+let sel="all",live={},hist=[];
 
-const A={};
-function tween(id,to,d){const e=$(id);if(to==null){e.textContent="—";A[id]=null;return;}
-  const from=A[id]??0,t0=performance.now();A[id]=to;
-  (function f(t){const k=Math.min(1,(t-t0)/650),v=from+(to-from)*(1-Math.pow(1-k,3));e.textContent=fr(v,d);if(k<1&&A[id]===to)requestAnimationFrame(f);})(t0);}
-function kpi(n,cls,v,d,sub){$("k"+n).className="kpi "+cls;tween("k"+n+"v",v,d);$("k"+n+"s").innerHTML=(cls==="na"?"":`<span class="verdict ${cls}">${word[cls]}</span>`)+sub;}
-
-function buildSeg(){
-  const s=$("seg"),mk=(id,name)=>{const b=document.createElement("button");b.dataset.id=id;b.style.setProperty("--c",col(id));b.innerHTML="<i></i>"+name;b.onclick=()=>select(id);s.appendChild(b);};
-  mk("all","Tout comparer");const sp=document.createElement("span");sp.className="sep";s.appendChild(sp);
-  P.forEach(p=>{if(p.live){const q=document.createElement("span");q.className="sep";s.appendChild(q);}mk(p.id,p.name);});
-}
-const cur=()=>sel==="all"?null:P.find(p=>p.id===sel);
-function select(id){sel=id;if(id==="live")tab="live";else if(tab==="live")tab="proto";render();}
-
-function render(){
-  document.documentElement.style.setProperty("--sel",col(sel));
-  document.querySelectorAll("#seg button").forEach(b=>{const on=b.dataset.id===sel;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);});
-  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===tab));
-  const p=cur();
-  $("headline").textContent=p?p.title:ALL.title;$("deck").textContent=p?p.deck:ALL.deck;
-  $("liveinfo").classList.toggle("show",sel==="live");
-  kpis();chart();range();table();
+// ---------- navigation ----------
+function buildNav(){
+ const n=$("nav");
+ const mk=(id,name)=>{const b=document.createElement("button");b.dataset.id=id;b.innerHTML=`<span class="chev">›</span>${name}`;b.onclick=()=>{sel=id;render();};n.appendChild(b);};
+ mk("all","Vue d'ensemble");
+ const g=document.createElement("div");g.className="group";g.textContent="Protocoles";n.appendChild(g);
+ P.forEach(p=>mk(p.id,p.name));
+ n.appendChild(document.createElement("hr"));
+ mk("live","En direct");
 }
 
-function kpis(){
-  const p=cur();
-  $("k2h").textContent=p&&p.live?"Distance AMI à la référence":"Distance maximale";
-  $("k1h").textContent=p&&p.live?"Latence en direct":"Latence médiane";
-  if(!p){const r=P.filter(x=>ROUTER.includes(x.id)),m=r.map(x=>x.med);
-    kpi(1,cLat(Math.max(...m)),Math.max(...m),1,"de "+fr(Math.min(...m))+" à "+fr(Math.max(...m))+" ms selon le protocole (routeur)");
-    kpi(2,"na",null,0,"essais extérieurs du 15 décembre");
-    kpi(3,"ok",100,1,"4 674 alertes sur 4 674 via le routeur");return;}
-  if(p.live){kpi(1,cLat(live.lat),live.lat,1,live.src||"en attente de l'AMI");
-    kpi(2,live.dist==null?"na":"ok",live.dist,0,live.dist==null?"GPS et point de référence nécessaires":"position GPS du mini-CAM");
-    kpi(3,cRx(live.rx),live.rx,1,live.rxs||"en attente des mini-CAM");return;}
-  kpi(1,cLat(p.med),p.med,p.med!=null&&p.med>=100?0:1,p.med==null?"à mesurer entre les véhicules":"95 sur 100 sous "+fms(p.p95)+" ms, pire "+fms(p.max)+" ms");
-  kpi(2,"na",null,0,"essais extérieurs du 15 décembre");
-  kpi(3,cRx(p.rx),p.rx,1,p.rx==null?"à mesurer":(p.sent-p.lost).toLocaleString("fr-FR")+" reçues sur "+p.sent.toLocaleString("fr-FR"));
+// ---------- KPI ----------
+function kpi(n,label,cls,val,unit,sub){
+ $("k"+n).className="card kpi "+cls;$("k"+n+"l").textContent=label;
+ $("k"+n+"v").innerHTML=val==null?"à mesurer":`${val}<small>${unit}</small>`;
+ $("k"+n+"s").textContent=(cls!=="na"&&!/^(Distance|Taille|Plus petit)/.test(label)?word[cls]+" · ":"")+sub;
 }
 
-function chart(){
-  const s=$("chart");s.innerHTML="";$("key").innerHTML="";
-  const W=660,H=340,L=62,R=14,T=14,B=56,pw=W-L-R,ph=H-T-B,ink=css("--ink"),mute=css("--mute"),rule=css("--rule");
-  const yax=(max,lab,log)=>{const lo=.1,ticks=log?[.1,1,10,100,1000].filter(v=>v<=max):[0,max/4,max/2,3*max/4,max];
-    const y=v=>T+ph-(log?(Math.log10(Math.max(v,lo))-Math.log10(lo))/(Math.log10(max)-Math.log10(lo)):v/max)*ph;
-    ticks.forEach(v=>{el("line",{x1:L,x2:W-R,y1:y(v),y2:y(v),stroke:rule,"stroke-width":v===ticks[0]?1.5:1},s);
-      el("text",{x:L-10,y:y(v)+4,"text-anchor":"end","font-size":12,fill:mute},s,log?(v<1?"0,1":v.toLocaleString("fr-FR")):fr(v,v<10?1:0));});
-    el("text",{x:16,y:T+ph/2,transform:`rotate(-90 16 ${T+ph/2})`,"text-anchor":"middle","font-size":12,fill:mute},s,lab);return y;};
-  if(tab==="proto"){
-    $("cht").textContent="Latence par protocole";$("chn").textContent="Médiane, 95 sur 100 et pire cas, en millisecondes (échelle logarithmique)";
-    const list=P.filter(p=>!p.live),y=yax(5000,"latence (ms)",true),gw=pw/list.length,bw=Math.min(17,gw/4.4);
-    [[20,css("--ok"),"20 ms, pré-collision"],[100,css("--mid"),"100 ms, alerte route"]].forEach(([v,c,t])=>{
-      el("line",{x1:L,x2:W-R,y1:y(v),y2:y(v),stroke:c,"stroke-width":1.5,"stroke-dasharray":"6 5"},s);
-      el("text",{x:L+6,y:y(v)-6,"font-size":11.5,fill:c,"font-weight":500,stroke:"#fff","stroke-width":4,"paint-order":"stroke"},s,t);});
-    [["médiane",1],["95 sur 100",.6],["pire cas",.3]].forEach(([t,o])=>{const k=document.createElement("span");k.innerHTML=`<b style="opacity:${o}"></b>${t}`;$("key").appendChild(k);});
-    list.forEach((p,i)=>{const cx=L+gw*(i+.5),on=sel==="all"||sel===p.id,c=col(p.id);
-      if(p.med==null){el("text",{x:cx,y:T+ph-12,"text-anchor":"middle","font-size":11.5,fill:css("--na")},s,"à mesurer");}
-      else [["med",1],["p95",.6],["max",.3]].forEach(([k,o],j)=>{const v=p[k],x=cx+(j-1)*(bw+3)-bw/2,y0=T+ph,y1=y(v);
-        const r=el("rect",{x,y:y0,width:bw,height:0,rx:2,fill:c,opacity:on?o:o*.22},s);
-        r.style.transition="y .7s cubic-bezier(.2,.8,.2,1),height .7s cubic-bezier(.2,.8,.2,1),opacity .3s";
-        requestAnimationFrame(()=>requestAnimationFrame(()=>{r.setAttribute("y",y1);r.setAttribute("height",y0-y1);}));
-        hov(r,`<b>${p.name}</b> : ${fms(v)} ms (${k==="med"?"médiane":k==="p95"?"95 sur 100":"pire cas"})`);});
-      const parts=p.name.split(" ");el("text",{x:cx,y:H-B+20,"text-anchor":"middle","font-size":12,"font-weight":on?700:400,fill:on?ink:mute},s,parts[0]);
-      if(parts[1])el("text",{x:cx,y:H-B+36,"text-anchor":"middle","font-size":12,"font-weight":on?700:400,fill:on?ink:mute},s,parts.slice(1).join(" "));});
-    const p=cur();$("nb1").innerHTML="<strong>NB.</strong> "+(p&&!p.live?p.nb:ALL.nb);
-  }else if(tab==="dist"){
-    $("cht").textContent="Latence selon la distance";$("chn").textContent="Une mesure par tranche de 10 m, l'AMI s'éloignant du point de réception";
-    yax(20,"latence (ms)",false);
-    for(let d=0;d<=200;d+=50)el("text",{x:L+d/200*pw,y:H-B+22,"text-anchor":"middle","font-size":12,fill:mute},s,d+" m");
-    el("text",{x:L+pw/2,y:T+ph/2-4,"text-anchor":"middle","font-size":17,"font-weight":500,fill:ink},s,"À mesurer lors des essais du 15 décembre");
-    el("text",{x:L+pw/2,y:T+ph/2+20,"text-anchor":"middle","font-size":12.5,fill:mute},s,"La position GPS est déjà envoyée dans chaque mini-CAM.");
-    $("nb1").innerHTML="<strong>NB.</strong> Via le routeur, la distance utile est celle entre l'AMI et le routeur, puisque la Vikibox est câblée. En ad hoc, c'est la distance AMI à Vikibox.";
-  }else{
-    $("cht").textContent="Latence en direct";$("chn").textContent="Une mesure toutes les 0,5 s, sur la dernière minute";
-    const v=hist.map(h=>h.v),mx=Math.max(2,...v)*1.25,y=yax(mx,"latence (ms)",false);
-    if(hist.length>1){const x=i=>L+i/119*pw,pts=hist.map((h,i)=>x(i)+","+y(h.v)).join(" ");
-      el("polygon",{points:`${x(0)},${T+ph} ${pts} ${x(hist.length-1)},${T+ph}`,fill:col("live"),opacity:.1},s);
-      el("polyline",{points:pts,fill:"none",stroke:col("live"),"stroke-width":2.5,"stroke-linejoin":"round"},s);
-      const l=hist.at(-1);el("circle",{cx:x(hist.length-1),cy:y(l.v),r:5,fill:col("live")},s);
-      el("text",{x:x(hist.length-1)+9,y:y(l.v)-8,"font-size":13,"font-weight":700,fill:col("live")},s,fr(l.v)+" ms");}
-    else el("text",{x:L+pw/2,y:T+ph/2,"text-anchor":"middle","font-size":15,fill:mute},s,"En attente des messages de l'AMI");
-    $("nb1").innerHTML="<strong>NB.</strong> "+P.find(p=>p.live).nb;
-  }
+// ---------- graphiques ----------
+function barsChart(host,items,highlight){       // latence médiane / 95 sur 100 / pic, échelle log
+ host.innerHTML="";const W=Math.max(520,host.clientWidth||640),rowH=38,top=26,H=top+items.length*rowH+30,L=150,R=W-20;
+ const leg=document.createElement("div");leg.className="legend";leg.style.cssText="flex-direction:row;gap:18px;margin:0 0 6px;color:#9b9d94";
+ leg.innerHTML='<span><i style="background:#c8f560"></i>médiane</span><span><i style="background:#7fae2c"></i>95 sur 100</span><span><i style="background:#3a4a1c"></i>pic</span>';host.appendChild(leg);
+ const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,width:"100%",role:"img","aria-label":"Latence par protocole"},host);
+ const x=v=>L+(R-L)*Math.log10(Math.max(v,.5)/.5)/Math.log10(10000);
+ [1,10,100,1000].forEach(t=>{el("line",{x1:x(t),x2:x(t),y1:top-8,y2:H-26,stroke:"#34352f"},svg);
+  el("text",{x:x(t),y:H-10,"text-anchor":"middle","font-size":11,fill:"#9b9d94"},svg,t>=1000?"1 s":t+" ms");});
+ [[20,"#c8f560","20 ms"],[100,"#f4b740","100 ms"]].forEach(([v,c,t])=>{el("line",{x1:x(v),x2:x(v),y1:top-14,y2:H-26,stroke:c,"stroke-dasharray":"4 4"},svg);
+  el("text",{x:x(v)+4,y:top-16,"font-size":10.5,fill:c},svg,t);});
+ items.forEach((p,i)=>{const y=top+i*rowH,on=!highlight||p.id===highlight,o=on?1:.35;
+  const g=el("g",{opacity:o,style:"cursor:pointer"},svg);g.onclick=()=>{sel=p.id;render();};
+  el("text",{x:L-12,y:y+19,"text-anchor":"end","font-size":12.5,fill:on?"#f3f5ee":"#9b9d94","font-weight":on&&highlight?500:300},g,p.name);
+  if(p.med==null){el("text",{x:L+6,y:y+19,"font-size":12,fill:"#6c6e66"},g,"à mesurer");return;}
+  el("rect",{x:L,y:y+6,width:x(p.max)-L,height:18,rx:9,fill:"#3a4a1c"},g);
+  el("rect",{x:L,y:y+6,width:x(p.p95)-L,height:18,rx:9,fill:"#7fae2c"},g);
+  el("rect",{x:L,y:y+6,width:Math.max(x(p.med)-L,18),height:18,rx:9,fill:p.med<20?"#c8f560":p.med<100?"#f4b740":"#ff6b5b"},g);
+  hov(g,`<b>${p.name}</b><br>médiane ${fms(p.med)} ms · 95 sur 100 ${fms(p.p95)} ms · pic ${fms(p.max)} ms`);});
+}
+function donut(host,got,lost,title){
+ host.innerHTML="";const wrap=document.createElement("div");wrap.className="donut-wrap";host.appendChild(wrap);
+ const svg=el("svg",{viewBox:"0 0 160 160",width:160,height:160,role:"img","aria-label":title},wrap);
+ const r=58,c=2*Math.PI*r,tot=(got||0)+(lost||0);
+ el("circle",{cx:80,cy:80,r,fill:"none",stroke:"#2c2d28","stroke-width":30},svg);
+ if(tot){const f=got/tot;
+  el("circle",{cx:80,cy:80,r,fill:"none",stroke:"#c8f560","stroke-width":30,"stroke-dasharray":`${c*f} ${c}`,transform:"rotate(-90 80 80)"},svg);
+  if(lost)el("circle",{cx:80,cy:80,r,fill:"none",stroke:"#ff6b5b","stroke-width":30,"stroke-dasharray":`${c*(1-f)} ${c}`,"stroke-dashoffset":-c*f,transform:"rotate(-90 80 80)"},svg);}
+ el("text",{x:80,y:86,"text-anchor":"middle","font-size":20,"font-weight":600,fill:"#f3f5ee"},svg,tot?fr(100*got/tot,1)+" %":"—");
+ const lg=document.createElement("div");lg.className="legend";
+ lg.innerHTML=tot?`<div><small style="color:#9b9d94">Messages reçus</small><div class="big-l">${got.toLocaleString("fr-FR")}</div></div>
+  <span><i style="background:#c8f560"></i>reçus (${got.toLocaleString("fr-FR")})</span>
+  <span><i style="background:#ff6b5b"></i>perdus (${lost.toLocaleString("fr-FR")})</span>`:`<div style="color:#6c6e66">Pas encore mesuré</div>`;
+ wrap.appendChild(lg);
+}
+function pathDiagram(host,p){        // chemin du message : AMI -> (routeur) -> Vikibox
+ const svg=el("svg",{viewBox:"0 0 560 120",width:"100%",role:"img","aria-label":"Chemin du message"},host);
+ const box=(x,t,s)=>{el("rect",{x,y:30,width:120,height:52,rx:16,fill:"#272823"},svg);
+  el("text",{x:x+60,y:52,"text-anchor":"middle","font-size":13,"font-weight":500,fill:"#f3f5ee"},svg,t);
+  el("text",{x:x+60,y:70,"text-anchor":"middle","font-size":11,fill:"#9b9d94"},svg,s);};
+ const arrow=(x1,x2)=>{el("line",{x1,x2,y1:56,y2:56,stroke:"#c8f560","stroke-width":2},svg);
+  el("path",{d:`M${x2-7} 51 L${x2} 56 L${x2-7} 61`,fill:"none",stroke:"#c8f560","stroke-width":2},svg);};
+ const ack=(x1,x2,ok)=>{el("path",{d:`M${x2} 92 Q${(x1+x2)/2} 112 ${x1} 92`,fill:"none",stroke:ok?"#9ed13a":"#6c6e66","stroke-width":1.5,"stroke-dasharray":ok?"":"4 4"},svg);
+  el("text",{x:(x1+x2)/2,y:118,"text-anchor":"middle","font-size":10.5,fill:ok?"#9ed13a":"#6c6e66"},svg,ok?"accusé de réception radio":"aucun accusé de réception");};
+ if(p.path.routeur){box(10,"AMI","émet");box(220,"Routeur","Wi-Fi");box(430,"Vikibox","reçoit + écho");arrow(132,218);arrow(342,428);
+  ack(130,220,p.path.ackRadio);ack(340,430,p.path.ackRadio);}
+ else{box(40,"AMI","émet");box(400,"Vikibox","reçoit + écho");arrow(162,398);ack(160,400,false);}
+ el("text",{x:280,y:16,"text-anchor":"middle","font-size":11.5,fill:"#9b9d94"},svg,`renvoi d'un message perdu : ${p.path.renvoi}`);
+}
+function liveChart(host){
+ host.innerHTML="";const W=Math.max(480,host.clientWidth||640),H=220,L=40,T=16,B=H-28;
+ const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,width:"100%",role:"img","aria-label":"Latence en direct"},host);
+ const mx=Math.max(2,...hist)*1.2,x=i=>L+(W-L-10)*i/119,y=v=>B-(B-T)*v/mx;
+ for(let k=0;k<=4;k++){const v=mx*k/4;el("line",{x1:L,x2:W-10,y1:y(v),y2:y(v),stroke:"#34352f"},svg);
+  el("text",{x:L-8,y:y(v)+4,"text-anchor":"end","font-size":10.5,fill:"#9b9d94"},svg,fr(v,1));}
+ if(hist.length<2){el("text",{x:W/2,y:H/2,"text-anchor":"middle","font-size":13,fill:"#6c6e66"},svg,"En attente des mesures de l'AMI…");return;}
+ const pts=hist.map((v,i)=>`${x(i)},${y(v)}`).join(" ");
+ el("polyline",{points:pts,fill:"none",stroke:"#c8f560","stroke-width":2,"stroke-linejoin":"round"},svg);
+ hist.forEach((v,i)=>{if(i%6===0||i===hist.length-1)el("circle",{cx:x(i),cy:y(v),r:3,fill:"#c8f560"},svg);});
+ el("text",{x:W-12,y:H-8,"text-anchor":"end","font-size":10.5,fill:"#9b9d94"},svg,"60 dernières secondes · ms");
 }
 
-function range(){
-  const s=$("range");s.innerHTML="";
-  const x0=46,x1=510,M=200,X=m=>x0+Math.min(m,M)/M*(x1-x0),p=cur(),c=p?col(p.id):css("--ink"),mute=css("--mute");
-  el("rect",{x:0,y:150,width:540,height:62,fill:"#e4e8ed"},s);
-  el("line",{x1:0,x2:540,y1:181,y2:181,stroke:"#fff","stroke-width":3,"stroke-dasharray":"18 14"},s);
-  el("rect",{x:x0,y:72,width:x1-x0,height:150,rx:4,fill:"none",stroke:"#b8c0ca","stroke-width":1.5,"stroke-dasharray":"5 5"},s);
-  el("text",{x:(x0+x1)/2+40,y:104,"text-anchor":"middle","font-size":14,"font-weight":500,fill:mute},s,"portée à mesurer le 15 décembre");
-  el("rect",{x:x0,y:72,width:X(6)-x0,height:150,fill:c,opacity:.22},s);
-  el("text",{x:X(6)+8,y:132,"font-size":12,fill:css("--ink")},s,"testé en labo, quelques mètres");
-  const car=(x,colr,lab)=>{el("rect",{x:x-20,y:163,width:40,height:34,rx:8,fill:colr},s);el("rect",{x:x-12,y:169,width:24,height:11,rx:3,fill:"#ffffffd0"},s);
-    el("text",{x,y:236,"text-anchor":"middle","font-size":13,"font-weight":700,fill:css("--ink")},s,lab);};
-  for(let i=0;i<3;i++){const w=el("circle",{cx:x0,cy:180,r:12,fill:"none",stroke:c,"stroke-width":2},s);
-    el("animate",{attributeName:"r",from:12,to:70,dur:"2.7s",begin:(i*.9)+"s",repeatCount:"indefinite"},w);
-    el("animate",{attributeName:"opacity",from:.7,to:0,dur:"2.7s",begin:(i*.9)+"s",repeatCount:"indefinite"},w);}
-  car(x0,c,"AMI");
-  const rx=p&&p.live&&live.dist!=null?X(live.dist):X(150);
-  car(rx,"#3d4a5c",p&&p.id==="adhoc"?"Vikibox":"Routeur ou Vikibox");
-  if(p&&p.live&&live.dist!=null){el("rect",{x:rx-32,y:40,width:64,height:22,rx:5,fill:col("live")},s);
-    el("text",{x:rx,y:56,"text-anchor":"middle","font-size":13,"font-weight":700,fill:"#fff"},s,fr(live.dist,0)+" m");}
-  el("line",{x1:x0,x2:x1,y1:262,y2:262,stroke:css("--ink"),"stroke-width":1.5},s);
-  for(let m=0;m<=M;m+=10){const x=X(m),big=m%50===0;el("line",{x1:x,x2:x,y1:262,y2:big?272:267,stroke:css("--ink")},s);
-    if(big)el("text",{x,y:290,"text-anchor":"middle","font-size":12,fill:mute},s,m+" m");}
-  $("nb2").innerHTML="<strong>NB.</strong> "+(p&&p.live?"Position de l'AMI calculée à partir de son GPS (mini-CAM), par rapport au point de référence enregistré.":
-    "La portée dépend surtout de la radio : routeur, ad hoc ou 802.11p. Pour l'instant, seule la zone du labo a été testée.");
+// ---------- rendu des vues ----------
+function viewAll(){
+ const R=P.filter(p=>["udp_json","udp_cdr","ws_json","ws_cdr"].includes(p.id));
+ const sent=R.reduce((a,p)=>a+p.sent,0),lost=R.reduce((a,p)=>a+p.lost,0);
+ $("title").textContent="Via le routeur, l'alerte arrive en moins d'une milliseconde, sans perte";
+ $("deck").textContent="UDP ou WebSocket, JSON ou CDR : les quatre combinaisons se valent. Ce qui change vraiment le résultat, c'est la radio. Cliquez sur un protocole pour comprendre comment il fonctionne.";
+ kpi(1,"Latence médiane","ok","0,8 à 1,0"," ms","via le routeur, les 4 combinaisons");
+ kpi(2,"Pic de latence","mid","13 à 78"," ms","message le plus lent ; sous 100 ms");
+ kpi(3,"Pertes","ok","0"," %",`${lost} perdue sur ${sent.toLocaleString("fr-FR")} alertes`);
+ kpi(4,"Plus petit message","ok","41"," octets","CAM ETSI, contre 109 en JSON");
+ $("mainCard").innerHTML=`<h2>Latence par protocole</h2><p class="hint">Médiane, 95 sur 100 et pic, en millisecondes (échelle logarithmique). Cliquez sur une barre.</p><div id="chart"></div>`;
+ barsChart($("chart"),P,null);
+ $("sideCard").innerHTML=`<h2>Messages reçus</h2><p class="hint">Via le routeur, 4 combinaisons cumulées</p><div id="dn"></div>`;
+ donut($("dn"),sent-lost,lost,"Messages reçus");
+ table();
 }
-
+function viewProto(p){
+ $("title").textContent=p.name;$("deck").textContent=`${p.tr} · ${p.enc}`;
+ const L=loss(p);
+ kpi(1,"Latence médiane",cLat(p.med),p.med==null?null:fms(p.med)," ms","temps aller habituel");
+ kpi(2,"Pic de latence",cLat(p.max),p.max==null?null:fms(p.max)," ms",p.p95==null?"message le plus lent":`95 sur 100 sous ${fms(p.p95)} ms`);
+ kpi(3,"Pertes",cLoss(L),L==null?null:fr(L,1)," %",p.sent?`${p.lost.toLocaleString("fr-FR")} sur ${p.sent.toLocaleString("fr-FR")}`:"pas encore mesuré");
+ kpi(4,"Taille d'un message",p.size<=60?"ok":"mid",p.size," octets",p.enc);
+ $("mainCard").innerHTML=`<div class="explain"><h2>C'est quoi ?</h2><p class="hint">Pour comprendre sans être spécialiste</p>
+  <p>${p.what}</p><div class="analogie">${p.analogie}</div><div class="path" id="path"></div>
+  <div class="pros"><div class="plus"><b>Point fort</b>${p.plus}</div><div class="moins"><b>Point faible</b>${p.moins}</div></div></div>`;
+ pathDiagram($("path"),p);
+ $("sideCard").innerHTML=`<h2>Messages reçus</h2><p class="hint">${p.sent?`${p.sent.toLocaleString("fr-FR")} alertes envoyées`:"Test à venir"}</p><div id="dn"></div>
+  <p style="font-size:13.5px;line-height:1.6;color:#dfe2d8;margin:18px 0 0"><b style="font-weight:500;color:#c8f560">Ce que montrent nos mesures.</b> ${p.mesure}</p>`;
+ donut($("dn"),p.sent?p.sent-p.lost:0,p.sent?p.lost:0,"Messages reçus");
+ $("bottomCard").innerHTML=`<h2>Comparé aux autres protocoles</h2><p class="hint">Le protocole choisi est mis en évidence</p><div id="chart"></div>`;
+ barsChart($("chart"),P,p.id);
+}
+function viewLive(){
+ const s=live,d=s.ref_dist_m;
+ $("title").textContent="Mesure en direct entre l'AMI et la Vikibox";
+ $("deck").textContent=s.method?`${(s.method||"").toUpperCase()} ${s.com||""} · ${(s.encoding||"").toUpperCase()}`:"Lancez ami.launch.py sur l'AMI : les valeurs apparaissent ici.";
+ const med=s.rtt_med_ms!=null?s.rtt_med_ms/2:s.cam_rtt_med_ms!=null?s.cam_rtt_med_ms/2:null;
+ const mx=s.rtt_max_ms!=null?s.rtt_max_ms/2:s.cam_rtt_max_ms!=null?s.cam_rtt_max_ms/2:null;
+ const L=s.cam_rx_pct!=null?100-s.cam_rx_pct:null;
+ kpi(1,"Latence médiane",cLat(med),med==null?null:fms(med)," ms","200 derniers messages");
+ kpi(2,"Pic de latence",cLat(mx),mx==null?null:fms(mx)," ms","le plus lent des 200 derniers");
+ kpi(3,"Pertes",cLoss(L),L==null?null:fr(L,1)," %",s.cam_rx_span?`${s.cam_rx_span-s.cam_rx_got} mini-CAM manquants sur ${s.cam_rx_span}`:"calculées sur les mini-CAM");
+ kpi(4,"Distance",d==null?"na":"ok",d==null?null:fr(d,0)," m",d==null?"point de référence et GPS nécessaires":"AMI → point de référence");
+ const b=$("banner");
+ if(!s.last_msg){b.className="banner";}
+ else if(s.danger){b.className="banner ko";b.textContent=`Obstacle devant l'AMI${s.last_alert?" à "+fr(s.last_alert.dist,1)+" m":""} · ${s.rate||0} alertes par seconde`;}
+ else{b.className="banner ok";b.textContent="Route dégagée devant l'AMI";}
+ if(!$("lc")){
+  $("mainCard").innerHTML=`<h2>Latence en direct</h2><p class="hint">Une mesure toutes les 0,5 s</p><div id="lc"></div>`;
+  $("sideCard").innerHTML=`<h2>Messages reçus</h2><p class="hint">Mini-CAM, fenêtre des 300 derniers</p><div id="dn"></div>
+   <button class="refbtn" id="refbtn">Enregistrer la position de l'AMI comme point 0</button>
+   <p class="hint" id="refinfo" style="margin-top:10px"></p>`;
+  $("refbtn").onclick=async()=>{try{const r=await (await fetch("/ref",{cache:"no-store"})).json();
+   $("refbtn").textContent=r.ok?"Point 0 enregistré":"Pas de GPS : impossible";}catch(e){$("refbtn").textContent="Erreur";}
+   setTimeout(()=>$("refbtn").textContent="Enregistrer la position de l'AMI comme point 0",3000);};
+  $("bottomCard").innerHTML=`<h2>Comparé aux mesures du labo</h2><p class="hint">Valeurs de référence (7-11 déc.)</p><div id="chart"></div>`;
+  barsChart($("chart"),P,null);
+ }
+ liveChart($("lc"));
+ donut($("dn"),s.cam_rx_got||0,s.cam_rx_span?s.cam_rx_span-s.cam_rx_got:0,"Mini-CAM reçus");
+ $("refinfo").textContent=s.ref?`Point 0 : ${s.ref[0].toFixed(6)}, ${s.ref[1].toFixed(6)}`:"Point 0 : non défini";
+}
 function table(){
-  const tb=$("tb");
-  if(!tb.children.length)P.forEach(p=>{const r=document.createElement("tr");r.dataset.id=p.id;r.style.setProperty("--c",col(p.id));r.tabIndex=0;
-    r.onclick=()=>select(p.id);r.onkeydown=e=>{if(e.key==="Enter")select(p.id);};tb.appendChild(r);});
-  [...tb.children].forEach(r=>{const p=P.find(x=>x.id===r.dataset.id),med=p.live?live.lat:p.med,rx=p.live?live.rx:p.rx,
-    v=(cls,t)=>`<span class="verdict ${cls}">${t}</span>`;
-    r.innerHTML=`<td class="p"><i></i>${p.name}</td><td>${p.tr}<small>${p.enc}</small></td><td>${p.live?(live.size?live.size+" o":"—"):p.size+" o"}</td>
-      <td>${med==null?v("na",p.live?"en attente":"à mesurer"):v(cLat(med),fms(med)+" ms")}</td>
-      <td>${p.p95==null?"—":"sous "+fms(p.p95)+" ms"}</td><td>${p.max==null?"—":fms(p.max)+" ms"}</td>
-      <td>${rx==null?v("na",p.live?"en attente":"à mesurer"):v(cRx(rx),fr(rx,1)+" %")}</td>
-      <td>${p.live&&live.dist!=null?v("ok",fr(live.dist,0)+" m"):v("na","à mesurer")}</td><td class="vd">${p.verdict}</td>`;
-    r.classList.toggle("on",sel===p.id);r.classList.toggle("dim",sel!=="all"&&sel!==p.id);});
+ const rows=P.map(p=>{const L=loss(p);return `<tr data-id="${p.id}"><td style="font-weight:500">${p.name}</td><td>${p.tr}<br><small style="color:#9b9d94">${p.enc}</small></td>
+  <td>${p.size} o</td><td><span class="pill ${cLat(p.med)}">${p.med==null?"à mesurer":fms(p.med)+" ms"}</span></td>
+  <td>${p.max==null?"—":fms(p.max)+" ms"}</td><td><span class="pill ${cLoss(L)}">${L==null?"à mesurer":fr(L,1)+" %"}</span></td></tr>`;}).join("");
+ $("bottomCard").innerHTML=`<h2>Comparaison des protocoles</h2><p class="hint">Cliquez sur une ligne pour l'explication</p>
+  <div style="overflow-x:auto"><table><thead><tr><th>Protocole</th><th>Transport et encodage</th><th>Taille</th><th>Latence médiane</th><th>Pic</th><th>Pertes</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+ document.querySelectorAll("tbody tr").forEach(tr=>tr.onclick=()=>{sel=tr.dataset.id;render();});
+}
+function render(){
+ document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.id===sel));
+ $("chip").textContent=sel==="live"?"En direct":"Labo · 7-11 déc.";
+ if(sel!=="live"){$("banner").className="banner";}
+ if(sel==="all")viewAll();else if(sel==="live"){$("mainCard").innerHTML="";viewLive();}else viewProto(P.find(p=>p.id===sel));
+ window.scrollTo({top:0,behavior:"smooth"});
 }
 
-async function poll(){
-  try{const s=await (await fetch("/status",{cache:"no-store"})).json(),L=$("link");
-    if(!s.last_msg){L.className="link";$("linktxt").textContent="Récepteur prêt, en attente de l'AMI";}
-    else if(s.link_ok){L.className="link ok";$("linktxt").textContent="Lien actif en "+(s.method||"").toUpperCase()+(s.com?" "+s.com:"")+", "+(s.encoding||"").toUpperCase();}
-    else{L.className="link ko";$("linktxt").textContent="Lien perdu depuis "+fr(s.since_last_s)+" s";}
-    const al=s.rtt_med_ms!=null,M=al?"":"cam_",lat=s[M+"rtt_med_ms"]!=null?s[M+"rtt_med_ms"]/2:null;
-    live={lat,src:al?"sur les alertes, aller-retour divisé par 2":(lat!=null?"sur les mini-CAM, pas d'alerte en cours":"en attente de l'AMI"),
-      rx:s.cam_rx_pct??null,rxs:s.cam_rx_pct!=null?s.cam_rx_got+" reçus sur "+s.cam_rx_span+" mini-CAM envoyés":null,dist:s.ref_dist_m??null,size:s.cam_json_bytes};
-    if(s[M+"rtt_ms"]!=null){hist.push({v:s[M+"rtt_ms"]/2});if(hist.length>120)hist.shift();}
-    $("l1").textContent=s.link_ok?"actif":(s.last_msg?"perdu":"en attente");$("l2").textContent=(s.alerts||0).toLocaleString("fr-FR");
-    $("l3").textContent=(s.cam_count||0).toLocaleString("fr-FR");
-    $("l4").textContent=s.ref?s.ref[0].toFixed(6)+", "+s.ref[1].toFixed(6):"non défini";
-    const a=$("alert");
-    if(sel==="live"&&s.last_msg){a.className="alert show "+(s.danger?"ko":"ok");a.textContent=s.danger?"Obstacle devant l'AMI"+(s.last_alert&&s.last_alert.dist!=null?" à "+fr(s.last_alert.dist)+" m":"")+", "+s.rate+" alertes par seconde":"Route dégagée devant l'AMI";}
-    else a.className="alert";
-    table();if(sel==="live"){kpis();if(tab==="live")chart();range();}
-  }catch(e){$("link").className="link";$("linktxt").textContent="Hors ligne : résultats mesurés du 7 au 11 décembre";}
+// ---------- données en direct ----------
+async function tick(){
+ try{
+  const s=await (await fetch("/status",{cache:"no-store"})).json();live=s;
+  const v=s.rtt_ms!=null?s.rtt_ms/2:s.cam_rtt_ms!=null?s.cam_rtt_ms/2:null;
+  if(v!=null){hist.push(v);if(hist.length>120)hist.shift();}
+  const l=$("link");
+  if(!s.last_msg){l.className="link";$("linktxt").textContent="En attente de l'AMI…";}
+  else if(s.link_ok){l.className="link ok";$("linktxt").textContent=`Lien actif · ${(s.method||"").toUpperCase()} ${s.encoding?(s.encoding).toUpperCase():""}`;}
+  else{l.className="link ko";$("linktxt").textContent=`Lien perdu depuis ${fr(s.since_last_s,1)} s`;}
+  if(sel==="live")viewLive();
+ }catch(e){$("link").className="link ko";$("linktxt").textContent="Page déconnectée du récepteur";}
 }
-$("refbtn").onclick=async()=>{try{const r=await (await fetch("/ref",{cache:"no-store"})).json();
-  $("refbtn").textContent=r.ok?"Référence enregistrée":"Pas de position GPS dans le mini-CAM";}catch(e){$("refbtn").textContent="Récepteur injoignable";}
-  setTimeout(()=>$("refbtn").textContent="Enregistrer la position de l'AMI comme référence",3000);};
-document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;render();});
-buildSeg();render();poll();setInterval(poll,500);
-</script></body></html>
+buildNav();render();tick();setInterval(tick,500);
+</script>
+</body>
+</html>
