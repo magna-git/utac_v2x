@@ -132,8 +132,18 @@ class AlertReceiver(Node):
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4 * 1024 * 1024)
         sock.bind(('0.0.0.0', self.udp_port))
         self.get_logger().info(f'Écoute UDP sur le port {self.udp_port} (écho={self.echo})')
+        recent = {}   # broadcast : le même message peut arriver par le câble ET par le Wi-Fi
         while True:
             msg, addr = sock.recvfrom(65535)
+            now = time.monotonic()
+            key = (addr, msg)
+            if now - recent.get(key, -10.0) < 2.0:      # doublon : ni écho ni comptage
+                with self.lock:
+                    self.status['doublons'] = self.status.get('doublons', 0) + 1
+                continue
+            recent[key] = now
+            if len(recent) > 4000:
+                recent = {k: t for k, t in recent.items() if now - t < 2.0}
             if self.echo:
                 sock.sendto(msg, addr)  # renvoi immédiat à l'expéditeur
             self.on_message(msg)
@@ -171,6 +181,8 @@ class AlertReceiver(Node):
                     self.status['cam_time'] = now
                     self.status['cam_json_bytes'] = len(msg)
                 self.pub_cam.publish(String(data=msg))
+                return
+            if data.get('type') == 'ouverture':          # message technique (broadcast), pas une alerte
                 return
             self.pub_json.publish(String(data=msg))
             alert = {'x': data.get('x'), 'y': data.get('y'), 'dist': data.get('dist')}

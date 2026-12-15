@@ -100,6 +100,8 @@ class ObstacleAlert(Node):
             if self.com == 'broadcast':
                 self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
             self.sock.bind(('0.0.0.0', 0))   # port local libre : les échos reviennent ici
+            if self.com == 'broadcast':      # ouvre tout de suite le passage des échos (voir send_heartbeat)
+                self.sock.sendto(b'{"type": "ouverture"}', (self.udp_dest, self.udp_port))
             threading.Thread(target=self.udp_echo_loop, daemon=True).start()
             where = f'UDP {self.com} -> {self.udp_target[0]}:{self.udp_port}'
         else:
@@ -236,7 +238,11 @@ class ObstacleAlert(Node):
                'alerts_sent': self.sent, 'danger': self.active}
         msg.update(self.rtt_stats())
         msg.update(self.cam_rtt_stats())
-        self.transmit(json.dumps(msg))
+        # En broadcast, le battement de cœur part en UNICAST vers le Vikibox : le pare-feu de l'AMI
+        # (ufw, « deny incoming ») ne laisse entrer que les réponses à une conversation qu'elle a
+        # ouverte. Un écho venant de .27 n'est pas une réponse à un envoi vers .255 ; il le devient
+        # dès que la même socket a aussi parlé à .27. Rien n'est modifié dans le pare-feu.
+        self.transmit(json.dumps(msg), unicast=True)
 
     def send_cam(self):
         self.cam_seq += 1
@@ -256,11 +262,11 @@ class ObstacleAlert(Node):
             f"position {'OK' if msg['lat'] is not None else 'non disponible'}",
             throttle_duration_sec=5.0)
 
-    def transmit(self, text_or_bytes):
-        """Envoi simple, sans mesure (heartbeat)."""
+    def transmit(self, text_or_bytes, unicast=False):
+        """Envoi simple, sans mesure (heartbeat). unicast=True : toujours vers udp_dest."""
         if self.transport == 'udp':
             data = text_or_bytes.encode() if isinstance(text_or_bytes, str) else text_or_bytes
-            self.sock.sendto(data, self.udp_target)
+            self.sock.sendto(data, (self.udp_dest, self.udp_port) if unicast else self.udp_target)
         else:
             async def _send():
                 for ws in list(self.ws_clients):

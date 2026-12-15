@@ -127,7 +127,7 @@ def setup(context):
                      'source': lc('source'),
                      'csv_path': lc('csv'),
                      'cam_enable': lc('cam').lower() == 'true',
-                     'cam_rate_hz': ParameterValue(lc('cam_rate'), value_type=float)}]))
+                     'cam_rate_hz': float(lc('cam_rate'))}]))
     return actions
 
 
