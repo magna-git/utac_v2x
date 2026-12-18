@@ -22,4 +22,4 @@ scenarios:
   - {nom: websocket_json,     launch: ami.launch.py, args: {method: websocket, encoding: json}, prioritaire: true}
   - {nom: websocket_cdr,      launch: ami.launch.py, args: {method: websocket, encoding: cdr}}
   # CAM ETSI (UPER) : passer actif à true seulement après le test du matin
-  - {nom: cam_etsi_uper,      launch: ami_etsi.launch.py, args: {}, actif: false}
+  - {nom: cam_etsi_uper,      launch: ami.launch.py, args: {method: udp, com: unicast, encoding: json, cam: etsi}, actif: false}

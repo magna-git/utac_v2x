@@ -15,10 +15,9 @@ Projet PING ESIGELEC / Challenge UTAC. Deux packages ROS 2 (Jazzy sur l'AMI, Hum
 
 ## Démo
 
-    ros2 launch v2v_bench vikibox.launch.py method:=udp        # Vikibox (reçoit, page web :8080)
-    ros2 launch v2v_bench ami.launch.py method:=udp            # AMI (envoie) ; lidar_driver:=false si le système de l'AMI tourne
-    # CAM ETSI, dans un 2e terminal de chaque machine :
-    ros2 launch v2v_bench vikibox_etsi.launch.py
-    ros2 launch v2v_bench ami_etsi.launch.py
+    # Une seule commande par machine :
+    ros2 launch v2v_bench vikibox.launch.py reseau:=netgear                          # Vikibox : UDP + WebSocket + CAM ETSI (etsi:=auto), page web :8080
+    ros2 launch v2v_bench ami.launch.py reseau:=netgear cam:=etsi capteurs:=true     # AMI : LiDAR -> alerte, CAM ETSI, capteurs CAN + ATLANS
+    # cam:=json (mini-CAM, défaut) | etsi | tous | false
 
 Détails : [`v2v_bench/README.md`](v2v_bench/README.md). Tests des conversions ETSI : `cd v2v_bench && python3 -m pytest test/ -v`.

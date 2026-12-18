@@ -19,6 +19,7 @@ import collections
 import os
 import csv
 import json
+import signal
 import socket
 import statistics
 import threading
@@ -371,6 +372,9 @@ def main():
     except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:
+        # un 2e Ctrl+C ne doit pas couper l'écriture du CSV et du bilan JSON
+        signal.signal(signal.SIGINT, signal.SIG_IGN)
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
         node.save_results()
         node.destroy_node()
         rclpy.try_shutdown()

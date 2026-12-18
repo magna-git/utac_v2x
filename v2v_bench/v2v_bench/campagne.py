@@ -189,12 +189,19 @@ def commande(sc, cfg, reseau_nom, reseau, csv_path):
 
 
 def arreter(proc, nom):
-    """Ctrl+C sur tout le groupe (launch + nœuds) : obstacle_alert écrit alors son CSV."""
+    """Arrêt propre : Ctrl+C au launch SEUL (il le transmet une fois à chaque nœud).
+    Avant le 18 déc., le Ctrl+C partait à tout le groupe : les nœuds le recevaient deux fois
+    (de nous + relayé par launch), le 2e coupait obstacle_alert pendant l'écriture du CSV/JSON.
+    Si ça ne suffit pas : SIGTERM puis SIGKILL à tout le groupe."""
     if proc.poll() is not None:
         return
-    for sig, attente in ((signal.SIGINT, 20), (signal.SIGTERM, 5), (signal.SIGKILL, 5)):
+    for sig, attente, groupe in ((signal.SIGINT, 20, False), (signal.SIGTERM, 5, True),
+                                 (signal.SIGKILL, 5, True)):
         try:
-            os.killpg(proc.pid, sig)
+            if groupe:
+                os.killpg(proc.pid, sig)
+            else:
+                proc.send_signal(sig)
         except ProcessLookupError:
             return
         try:

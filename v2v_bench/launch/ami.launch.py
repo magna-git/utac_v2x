@@ -8,7 +8,12 @@ Options (toutes ont une valeur par défaut) :
   method:=udp|websocket   com:=unicast|broadcast (UDP seulement)   encoding:=json|cdr
   dest:=<IP du Vikibox>   (remplace celle du fichier réseau)
   source:=lidar|test      (test = alertes générées à 20/s, sans LiDAR : mesure du transport seul)
-  cam:=true|false         (mini-CAM : état du véhicule, 10 Hz)
+  cam:=json|etsi|tous|false
+                          json (défaut) : notre mini-CAM JSON (avec écho : latence et pertes)
+                          etsi : CAM ETSI normé (UPER, ~45 octets) vers le Vikibox, port 9102
+                          tous : les deux en même temps ; false : aucun
+                          (true = json, pour les anciennes commandes)
+  station_id:=39          (identifiant ETSI de l'AMI, cam:=etsi)
   lidar_driver:=auto|true|false
                           auto (défaut) : notre driver Hesai démarre seulement si le port du LiDAR
                           est libre ; s'il est déjà pris (driver de l'équipe), on utilise le sien
@@ -18,7 +23,8 @@ Options (toutes ont une valeur par défaut) :
                            UNIQUEMENT si le système de l'équipe ne tourne pas :
                            ros2 node list | grep -i -E "can|atlans"  -> doit être vide)
   csv:=<chemin>           (fichier de résultats ; utilisé par le script campagne)
-CAM ETSI : lancer à part  ros2 launch v2v_bench ami_etsi.launch.py
+Exemple, tout en une commande :
+  ros2 launch v2v_bench ami.launch.py reseau:=netgear cam:=etsi capteurs:=true
 """
 import os
 import re
@@ -35,6 +41,16 @@ from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
 SHARE = get_package_share_directory('v2v_bench')
+CAM_CHOIX = {'true': 'json', 'json': 'json', 'etsi': 'etsi', 'tous': 'tous', 'false': 'false'}
+
+
+def etsi_installe():
+    """True si la pile ETSI (etsi_its_conversion) est trouvée dans les workspaces sourcés."""
+    try:
+        get_package_share_directory('etsi_its_conversion')
+        return True
+    except Exception:
+        return False
 
 
 def load_reseau(nom):
@@ -81,6 +97,17 @@ def setup(context):
                                    f'ou donner dest:=<IP>'))
         return actions
 
+    # --- CAM : json (notre format), etsi (normé), tous, false ---
+    cam = CAM_CHOIX.get(lc('cam').lower())
+    if cam is None:
+        actions.append(LogInfo(msg=f'ERREUR : cam:={lc("cam")} inconnu (json, etsi, tous ou false)'))
+        return actions
+    cam_etsi = cam in ('etsi', 'tous')
+    if cam_etsi and not etsi_installe():
+        actions.append(LogInfo(msg='ATTENTION : cam:=etsi demandé mais etsi_its_conversion est introuvable '
+                                   '(sourcer ~/ros2_ws où la pile ETSI est compilée). CAM ETSI non lancé.'))
+        cam_etsi = False
+
     # --- LiDAR : ne jamais bloquer le reste ---
     mode = lc('lidar_driver').lower()
     port = lidar_port(lc('lidar'))
@@ -100,7 +127,9 @@ def setup(context):
                                f'  source   : {lc("source")}\n'
                                f'  LiDAR    : {lc("lidar")} ({why})\n'
                                f'  capteurs : {lc("capteurs")} (CAN + ATLANS par ami_capteurs)\n'
-                               f'  mini-CAM : {lc("cam")} ({lc("cam_rate")} Hz)\n'
+                               f'  CAM      : {cam} ({lc("cam_rate")} Hz)'
+                               + (f' ; ETSI -> {dest}:9102, station {lc("station_id")}' if cam_etsi else '')
+                               + '\n'
                                '=================================================='))
 
     # 0. Capteurs CAN + ATLANS (optionnel, si le système de l'équipe ne tourne pas)
@@ -126,8 +155,15 @@ def setup(context):
                      'com': lc('com'),
                      'source': lc('source'),
                      'csv_path': lc('csv'),
-                     'cam_enable': lc('cam').lower() == 'true',
+                     'cam_enable': cam in ('json', 'tous'),
                      'cam_rate_hz': float(lc('cam_rate'))}]))
+
+    # 3. CAM ETSI (cam_etsi -> encodage UPER -> UDP 9102), même cadence que le mini-CAM
+    if cam_etsi:
+        actions.append(IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(os.path.join(launch_dir, 'ami_etsi.launch.py')),
+            launch_arguments={'dest': dest, 'station_id': lc('station_id'),
+                              'rate': lc('cam_rate')}.items()))
     return actions
 
 
@@ -145,8 +181,10 @@ def generate_launch_description():
                               description='lidar (vrai obstacle) ou test (alertes générées, sans LiDAR)'),
         DeclareLaunchArgument('ground_enable', default_value='false'),
         DeclareLaunchArgument('lidar_height', default_value='1.0'),
-        DeclareLaunchArgument('cam', default_value='true',
-                              description='envoyer le mini-CAM (état du véhicule)'),
+        DeclareLaunchArgument('station_id', default_value='39',
+                              description='identifiant ETSI de l\'AMI (cam:=etsi)'),
+        DeclareLaunchArgument('cam', default_value='json',
+                              description='json (mini-CAM), etsi (CAM ETSI UPER), tous ou false'),
         DeclareLaunchArgument('cam_rate', default_value='10.0'),
         DeclareLaunchArgument('lidar_driver', default_value='auto',
                               description='auto (démarre si le port du LiDAR est libre), true ou false'),
